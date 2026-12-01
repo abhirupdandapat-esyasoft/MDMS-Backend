@@ -1,0 +1,36 @@
+
+using MDMS.Api.Enums;
+
+namespace MDMS.Api.Models;
+
+public class Bill
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString();
+
+    public string BillNumber { get; set; } = string.Empty;
+
+    public string UserId { get; set; } = string.Empty;
+
+    public string MeterId { get; set; } = string.Empty;
+
+    public DateOnly PeriodStart { get; set; }
+
+    public DateOnly PeriodEnd { get; set; }
+
+    public DateOnly DueDate { get; set; }
+
+    public decimal ConsumptionKwh { get; set; }
+
+    public decimal Amount { get; set; }
+
+    public BillStatus Status { get; set; }
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public User User { get; set; } = null!;
+
+    public Meter Meter { get; set; } = null!;
+
+    public ICollection<BillDay> BillDays { get; set; }
+        = new List<BillDay>();
+}
