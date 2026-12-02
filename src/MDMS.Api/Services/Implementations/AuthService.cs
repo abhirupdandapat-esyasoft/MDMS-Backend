@@ -1,5 +1,6 @@
 
 using MDMS.Api.Authorization;
+using MDMS.Api.Enums;
 using MDMS.Api.Common.Exceptions;
 using MDMS.Api.DTOs.Auth;
 using MDMS.Api.Models;
@@ -63,6 +64,13 @@ public sealed class AuthService : IAuthService
                 + "Please contact your administrator.");
         }
 
+        if (user.Role != UserRole.EnterpriseAdmin
+    && string.IsNullOrWhiteSpace(user.ZoneId))
+{
+    throw new ForbiddenException(
+        "No zone is assigned to this account.");
+}
+
         var userDto = await MapUserAsync(user, ct);
 
         var (token, expiresAt) =
@@ -98,11 +106,16 @@ public sealed class AuthService : IAuthService
         User user,
         CancellationToken ct)
     {
-        var meterCount = await _unitOfWork.Meters
-            .Query()
-            .CountAsync(
-                x => x.OwnerId == user.Id,
-                ct);
+       var meterCount = await _unitOfWork.Meters
+    .Query()
+    .CountAsync(
+        x => x.OwnerId == user.Id
+            &&
+            (
+                user.Role == UserRole.EnterpriseAdmin
+                || x.ZoneId == user.ZoneId
+            ),
+        ct);
 
         return new AuthUserDto(
             Id: user.Id,

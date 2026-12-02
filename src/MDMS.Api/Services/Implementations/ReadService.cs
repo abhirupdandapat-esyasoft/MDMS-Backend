@@ -1,11 +1,11 @@
 
 using MDMS.Api.Common.Exceptions;
+using MDMS.Api.Authorization;
 using MDMS.Api.Common.Querying;
 using MDMS.Api.DTOs.Meters;
 using MDMS.Api.DTOs.Read;
 using MDMS.Api.Enums;
 using MDMS.Api.Models;
-using MDMS.Api.Repositories.Interfaces;
 using MDMS.Api.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,156 +13,163 @@ namespace MDMS.Api.Services.Implementations;
 
 public sealed class ReadService : IReadService
 {
-    private readonly IUnitOfWork _unitOfWork;
+   private readonly ReadAccessScope _scope;
 
-    public ReadService(IUnitOfWork unitOfWork)
-    {
-        _unitOfWork = unitOfWork;
-    }
+public ReadService(ReadAccessScope scope)
+{
+    _scope = scope;
+}
 
-    public Task<object> ReadAsync(
-        string resource,
-        IQueryCollection parameters,
-        string? id,
-        CancellationToken ct = default)
+   public Task<object> ReadAsync(
+    string resource,
+    IQueryCollection parameters,
+    string? id,
+    CancellationToken ct = default)
+{
+    var actor = _scope.Actor;
+
+    return resource switch
     {
-        return resource switch
+        "users" => ReadQuery.ExecuteAsync(
+            Users(), parameters, id, ct),
+
+        "zones" when actor.IsCustomer =>
+            ReadQuery.ExecuteAsync(
+                CustomerZones(), parameters, id, ct),
+
+        "zones" => ReadQuery.ExecuteAsync(
+            Zones(), parameters, id, ct),
+
+        "meters" => ReadQuery.ExecuteAsync(
+            Meters(), parameters, id, ct),
+
+        "bills" => ReadQuery.ExecuteAsync(
+            Bills(), parameters, id, ct),
+
+        "billDays" => ReadQuery.ExecuteAsync(
+            BillDays(), parameters, id, ct),
+
+        "alerts" => ReadQuery.ExecuteAsync(
+            Alerts(), parameters, id, ct),
+
+        "notifications" => ReadQuery.ExecuteAsync(
+            Notifications(), parameters, id, ct),
+
+        "auditLogs" => ReadQuery.ExecuteAsync(
+            AuditLogs(), parameters, id, ct),
+
+        "settings" => SettingsAsync(
+            parameters, id, ct),
+
+        _ => throw new NotFoundException(
+            $"Unknown resource '{resource}'.")
+    };
+}
+
+private IQueryable<CustomerZoneReadDto> CustomerZones()
+{
+    return _scope.Zones()
+        .Select(x => new CustomerZoneReadDto
         {
-            "users" => ReadQuery.ExecuteAsync(
-                Users(), parameters, id, ct),
-
-            "zones" => ReadQuery.ExecuteAsync(
-                Zones(), parameters, id, ct),
-
-            "meters" => ReadQuery.ExecuteAsync(
-                Meters(), parameters, id, ct),
-
-            "bills" => ReadQuery.ExecuteAsync(
-                Bills(), parameters, id, ct),
-
-            "billDays" => ReadQuery.ExecuteAsync(
-                BillDays(), parameters, id, ct),
-
-            "alerts" => ReadQuery.ExecuteAsync(
-                Alerts(), parameters, id, ct),
-
-            "notifications" => ReadQuery.ExecuteAsync(
-                Notifications(), parameters, id, ct),
-
-            "auditLogs" => ReadQuery.ExecuteAsync(
-                AuditLogs(), parameters, id, ct),
-
-            "settings" => SettingsAsync(
-                parameters, id, ct),
-
-            _ => throw new NotFoundException(
-                $"Unknown resource '{resource}'.")
-        };
-    }
-
-    private IQueryable<TEntity> Query<TEntity>()
-        where TEntity : class
-    {
-        return _unitOfWork
-            .GetRepository<TEntity>()
-            .Query();
-    }
-
+            Id = x.Id,
+            Name = x.Name
+        });
+}
     private IQueryable<UserReadDto> Users()
-    {
-        var meters = _unitOfWork.Meters.Query();
+{
+    var meters = _scope.Meters();
 
-        return _unitOfWork.Users.Query()
-            .Select(x => new UserReadDto
-            {
-                Id = x.Id,
-                Name = x.Name,
-                Email = x.Email,
-                Phone = x.Phone ?? "",
+    return _scope.Users()
+        .Select(x => new UserReadDto
+        {
+            Id = x.Id,
+            Name = x.Name,
+            Email = x.Email,
+            Phone = x.Phone ?? "",
 
-                Role = x.Role == UserRole.EndUser
-                    ? "user"
-                    : x.Role == UserRole.ZoneAdmin
-                        ? "zone"
-                        : "enterprise",
+            Role = x.Role == UserRole.EndUser
+                ? "user"
+                : x.Role == UserRole.ZoneAdmin
+                    ? "zone"
+                    : "enterprise",
 
-                ZoneId = x.ZoneId,
+            ZoneId = x.ZoneId,
 
-                Status = x.IsActive
-                    ? "Active"
-                    : "Deactivated",
+            Status = x.IsActive
+                ? "Active"
+                : "Deactivated",
 
-                MeterCount = meters.Count(
-                    m => m.OwnerId == x.Id)
-            });
-    }
+            MeterCount = meters.Count(
+                m => m.OwnerId == x.Id)
+        });
+}
 
-    private IQueryable<ZoneReadDto> Zones()
-    {
-        var users = _unitOfWork.Users.Query();
-        var meters = _unitOfWork.Meters.Query();
+   private IQueryable<ZoneReadDto> Zones()
+{
+    var users = _scope.Users();
 
-        return Query<Zone>()
-            .Select(x => new ZoneReadDto
-            {
-                Id = x.Id,
-                Name = x.Name,
-                AdminId = x.AdminId,
+    var meters = _scope.Meters();
 
-                AdminName = users
-                    .Where(u => u.Id == x.AdminId)
-                    .Select(u => u.Name)
-                    .FirstOrDefault() ?? "",
+    return _scope.Zones()
+        .Select(x => new ZoneReadDto
+        {
+            Id = x.Id,
+            Name = x.Name,
+            AdminId = x.AdminId,
 
-                Location = x.Location,
-                Pincode = x.Pincode,
-                Description = x.Description,
+            AdminName = users
+                .Where(u => u.Id == x.AdminId)
+                .Select(u => u.Name)
+                .FirstOrDefault() ?? "",
 
-                Status = x.IsActive
-                    ? "Active"
-                    : "Deactivated",
+            Location = x.Location,
+            Pincode = x.Pincode,
+            Description = x.Description,
 
-                TotalMeters = meters.Count(
-                    m => m.ZoneId == x.Id),
+            Status = x.IsActive
+                ? "Active"
+                : "Deactivated",
 
-                ActiveMeters = meters.Count(
-                    m => m.ZoneId == x.Id
-                        && m.IsActive),
+            TotalMeters = meters.Count(
+                m => m.ZoneId == x.Id),
 
-                Latitude = x.Latitude,
-                Longitude = x.Longitude
-            });
-    }
+            ActiveMeters = meters.Count(
+                m => m.ZoneId == x.Id
+                    && m.IsActive),
+
+            Latitude = x.Latitude,
+            Longitude = x.Longitude
+        });
+}
 
     private IQueryable<MeterDto> Meters()
-    {
-        return _unitOfWork.Meters.Query()
-            .Select(x => new MeterDto
-            {
-                Id = x.Id,
-                OwnerId = x.OwnerId,
-                OwnerName = x.Owner.Name,
-                ZoneId = x.ZoneId,
-                ZoneName = x.Zone.Name,
-                Address = x.Address,
+{
+    return _scope.Meters()
+        .Select(x => new MeterDto
+        {
+            Id = x.Id,
+            OwnerId = x.OwnerId,
+            OwnerName = x.Owner.Name,
+            ZoneId = x.ZoneId,
+            ZoneName = x.Zone.Name,
+            Address = x.Address,
 
-                Status = x.IsActive
-                    ? "Active"
-                    : "Deactivated",
+            Status = x.IsActive
+                ? "Active"
+                : "Deactivated",
 
-                InstalledDate = DateOnly.FromDateTime(
-                    x.InstalledAt.AddMinutes(330)),
+            InstalledDate = DateOnly.FromDateTime(
+                x.InstalledAt.AddMinutes(330)),
 
-                TariffCategory = x.TariffCategory,
-                TariffRate = x.TariffRate,
-                LastReading = x.LastReading,
-                LastSynced = x.LastReadingAt
-            });
-    }
-
+            TariffCategory = x.TariffCategory,
+            TariffRate = x.TariffRate,
+            LastReading = x.LastReading,
+            LastSynced = x.LastReadingAt
+        });
+}
     private IQueryable<BillReadDto> Bills()
     {
-        return Query<Bill>()
+        return _scope.Bills()
             .Select(x => new BillReadDto
             {
                 Id = x.Id,
@@ -194,7 +201,7 @@ public sealed class ReadService : IReadService
 
     private IQueryable<BillDayReadDto> BillDays()
     {
-        return Query<BillDay>()
+        return _scope.BillDays()
             .Select(x => new BillDayReadDto
             {
                 Id = "DAY-"
@@ -217,9 +224,9 @@ public sealed class ReadService : IReadService
 
     private IQueryable<AlertReadDto> Alerts()
     {
-        var zones = Query<Zone>();
+        var zones = _scope.Zones();
 
-        return Query<Alert>()
+        return _scope.Alerts()
             .Select(x => new AlertReadDto
             {
                 Id = x.Id,
@@ -259,7 +266,7 @@ public sealed class ReadService : IReadService
 
     private IQueryable<NotificationReadDto> Notifications()
     {
-        return Query<Notification>()
+        return _scope.Notifications()
             .Select(x => new NotificationReadDto
             {
                 Id = x.Id,
@@ -293,9 +300,9 @@ public sealed class ReadService : IReadService
 
     private IQueryable<AuditLogReadDto> AuditLogs()
     {
-        var users = _unitOfWork.Users.Query();
+        var users = _scope.Users();
 
-        return Query<AuditLog>()
+        return _scope.AuditLogs()
             .Select(x => new AuditLogReadDto
             {
                 Id = x.Id,
@@ -314,75 +321,56 @@ public sealed class ReadService : IReadService
     }
 
     private async Task<object> SettingsAsync(
-        IQueryCollection parameters,
-        string? id,
-        CancellationToken ct)
-    {
-        var zoneSettings = await Query<ZoneSettings>()
+    IQueryCollection parameters,
+    string? id,
+    CancellationToken ct)
+{
+    var zoneSettings = await _scope.ZoneSettings()
+        .Select(x => new SettingsReadDto
+        {
+            Id = "SET-" + x.ZoneId,
+            Scope = "zone",
+            ZoneId = x.ZoneId,
+
+            HighConsumptionThreshold =
+                x.HighConsumptionThreshold,
+
+            LowConsumptionThreshold =
+                x.LowConsumptionThreshold,
+
+            AbnormalReadingFrequency =
+                x.AbnormalReadingFrequency,
+
+            InactiveMeterDays =
+                x.InactiveMeterDays,
+
+            EmailNotifications =
+                x.EmailNotifications,
+
+            SmsNotifications =
+                x.SmsNotifications
+        })
+        .ToListAsync(ct);
+
+    var enterpriseSettings =
+        await _scope.EnterpriseSettings()
             .Select(x => new SettingsReadDto
             {
-                Id = "SET-" + x.ZoneId,
-                Scope = "zone",
-                ZoneId = x.ZoneId,
+                Id = "SET-ENTERPRISE",
+                Scope = "enterprise",
 
-                HighConsumptionThreshold =
-                    x.HighConsumptionThreshold,
+                DataRetentionMonths =
+                    x.DataRetentionMonths,
 
-                LowConsumptionThreshold =
-                    x.LowConsumptionThreshold,
+                AuditRetentionMonths =
+                    x.AuditRetentionMonths,
 
-                AbnormalReadingFrequency =
-                    x.AbnormalReadingFrequency,
+                AutoLogoutMinutes =
+                    x.SessionTimeoutMinutes,
 
-                InactiveMeterDays = x.InactiveMeterDays,
-
-                EmailNotifications = x.EmailNotifications,
-                SmsNotifications = x.SmsNotifications
-            })
-            .ToListAsync(ct);
-
-        var enterpriseSettings =
-            await Query<EnterpriseSettings>()
-                .Select(x => new SettingsReadDto
-                {
-                    Id = "SET-ENTERPRISE",
-                    Scope = "enterprise",
-
-                    DataRetentionMonths =
-                        x.DataRetentionMonths,
-
-                    AuditRetentionMonths =
-                        x.AuditRetentionMonths,
-
-                    AutoLogoutMinutes =
-                        x.SessionTimeoutMinutes,
-
-                    Timezone = x.TimeZone,
-                    Language = x.DefaultLanguage,
-                    Currency = x.Currency,
-
-                    EmailNotifications =
-                        x.EmailNotifications,
-
-                    SmsNotifications =
-                        x.SmsNotifications
-                })
-                .ToListAsync(ct);
-
-        var userSettings = await Query<UserSettings>()
-            .Select(x => new SettingsReadDto
-            {
-                Id = "SET-" + x.UserId,
-                Scope = "user",
-                UserId = x.UserId,
-
-                Theme = x.Theme == ThemeMode.Light
-                    ? "light"
-                    : x.Theme == ThemeMode.Dark
-                        ? "dark"
-                        : "system",
-
-                Language = x.Language,
+                Timezone = x.TimeZone,
+                Language = x.DefaultLanguage,
+                Currency = x.Currency,
 
                 EmailNotifications =
                     x.EmailNotifications,
@@ -392,11 +380,36 @@ public sealed class ReadService : IReadService
             })
             .ToListAsync(ct);
 
-        var settings = zoneSettings
-            .Concat(enterpriseSettings)
-            .Concat(userSettings);
+    var userSettings = await _scope.UserSettings()
+        .Select(x => new SettingsReadDto
+        {
+            Id = "SET-" + x.UserId,
+            Scope = "user",
+            UserId = x.UserId,
 
-        return ReadQuery.ExecuteLocal(
-            settings, parameters, id);
-    }
+            Theme = x.Theme == ThemeMode.Light
+                ? "light"
+                : x.Theme == ThemeMode.Dark
+                    ? "dark"
+                    : "system",
+
+            Language = x.Language,
+
+            EmailNotifications =
+                x.EmailNotifications,
+
+            SmsNotifications =
+                x.SmsNotifications
+        })
+        .ToListAsync(ct);
+
+    var settings = zoneSettings
+        .Concat(enterpriseSettings)
+        .Concat(userSettings);
+
+    return ReadQuery.ExecuteLocal(
+        settings,
+        parameters,
+        id);
+}
 }

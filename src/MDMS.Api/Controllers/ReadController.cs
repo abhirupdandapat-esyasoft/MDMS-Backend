@@ -1,14 +1,14 @@
+
 using MDMS.Api.Authorization;
 using MDMS.Api.Services.Interfaces;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace MDMS.Api.Controllers;
 
 [ApiController]
 [Route("api")]
-[DevelopmentOnly]
-[Authorize(Roles = AuthClaims.EnterpriseAdmin)]
+[Authorize]
 public sealed class ReadController : ControllerBase
 {
     private readonly IReadService _readService;
@@ -19,7 +19,8 @@ public sealed class ReadController : ControllerBase
     }
 
     [HttpGet("users")]
-    public Task<IActionResult> GetUsers(CancellationToken ct)
+    public Task<IActionResult> GetUsers(
+        CancellationToken ct)
         => Read("users", null, ct);
 
     [HttpGet("users/{id}")]
@@ -28,7 +29,8 @@ public sealed class ReadController : ControllerBase
         => Read("users", id, ct);
 
     [HttpGet("zones")]
-    public Task<IActionResult> GetZones(CancellationToken ct)
+    public Task<IActionResult> GetZones(
+        CancellationToken ct)
         => Read("zones", null, ct);
 
     [HttpGet("zones/{id}")]
@@ -37,7 +39,8 @@ public sealed class ReadController : ControllerBase
         => Read("zones", id, ct);
 
     [HttpGet("meters")]
-    public Task<IActionResult> GetMeters(CancellationToken ct)
+    public Task<IActionResult> GetMeters(
+        CancellationToken ct)
         => Read("meters", null, ct);
 
     [HttpGet("meters/{id}")]
@@ -46,7 +49,8 @@ public sealed class ReadController : ControllerBase
         => Read("meters", id, ct);
 
     [HttpGet("bills")]
-    public Task<IActionResult> GetBills(CancellationToken ct)
+    public Task<IActionResult> GetBills(
+        CancellationToken ct)
         => Read("bills", null, ct);
 
     [HttpGet("bills/{id}")]
@@ -55,7 +59,8 @@ public sealed class ReadController : ControllerBase
         => Read("bills", id, ct);
 
     [HttpGet("billDays")]
-    public Task<IActionResult> GetBillDays(CancellationToken ct)
+    public Task<IActionResult> GetBillDays(
+        CancellationToken ct)
         => Read("billDays", null, ct);
 
     [HttpGet("billDays/{id}")]
@@ -63,10 +68,15 @@ public sealed class ReadController : ControllerBase
         string id, CancellationToken ct)
         => Read("billDays", id, ct);
 
+    [Authorize(
+        Policy = AuthPolicies.Administrator)]
     [HttpGet("alerts")]
-    public Task<IActionResult> GetAlerts(CancellationToken ct)
+    public Task<IActionResult> GetAlerts(
+        CancellationToken ct)
         => Read("alerts", null, ct);
 
+    [Authorize(
+        Policy = AuthPolicies.Administrator)]
     [HttpGet("alerts/{id}")]
     public Task<IActionResult> GetAlert(
         string id, CancellationToken ct)
@@ -82,17 +92,23 @@ public sealed class ReadController : ControllerBase
         string id, CancellationToken ct)
         => Read("notifications", id, ct);
 
+    [Authorize(
+        Policy = AuthPolicies.EnterpriseOnly)]
     [HttpGet("auditLogs")]
-    public Task<IActionResult> GetAuditLogs(CancellationToken ct)
+    public Task<IActionResult> GetAuditLogs(
+        CancellationToken ct)
         => Read("auditLogs", null, ct);
 
+    [Authorize(
+        Policy = AuthPolicies.EnterpriseOnly)]
     [HttpGet("auditLogs/{id}")]
     public Task<IActionResult> GetAuditLog(
         string id, CancellationToken ct)
         => Read("auditLogs", id, ct);
 
     [HttpGet("settings")]
-    public Task<IActionResult> GetSettings(CancellationToken ct)
+    public Task<IActionResult> GetSettings(
+        CancellationToken ct)
         => Read("settings", null, ct);
 
     [HttpGet("settings/{id}")]

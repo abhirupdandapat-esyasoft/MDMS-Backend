@@ -115,3 +115,10 @@ public sealed class SettingsReadDto
     public bool EmailNotifications { get; init; }
     public bool SmsNotifications { get; init; }
 }
+
+public sealed class CustomerZoneReadDto
+{
+    public string Id { get; init; } = "";
+
+    public string Name { get; init; } = "";
+}
