@@ -12,6 +12,12 @@ public class UnitOfWork : IUnitOfWork
 
     public IMeterRepository Meters { get; }
 
+    public IRepository<TEntity> GetRepository<TEntity>()
+    where TEntity : class
+{
+    return new Repository<TEntity>(_context);
+}
+
     public UnitOfWork(
         ApplicationDbContext context,
         IUserRepository users,

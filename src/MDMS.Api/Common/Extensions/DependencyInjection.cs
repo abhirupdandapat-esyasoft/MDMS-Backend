@@ -31,6 +31,10 @@ public static class DependencyInjection
             IMeterService,
             MeterService>();
 
+        services.AddScoped<
+            IReadService,
+            ReadService>();
+
         services.AddProblemDetails();
 
         services.AddExceptionHandler<

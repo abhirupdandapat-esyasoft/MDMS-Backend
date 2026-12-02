@@ -53,23 +53,27 @@ public class MeterService : IMeterService
     }
 
     private static MeterDto MapToDto(Meter meter)
+{
+    return new MeterDto
     {
-        return new MeterDto(
-            Id: meter.Id,
-            OwnerId: meter.OwnerId,
-            OwnerName: meter.Owner.Name,
-            ZoneId: meter.ZoneId,
-            ZoneName: meter.Zone.Name,
-            Address: meter.Address,
-            Status: meter.IsActive
-                ? "Active"
-                : "Deactivated",
-            InstalledDate: DateOnly.FromDateTime(
-                meter.InstalledAt.AddMinutes(330)),
-            TariffCategory: meter.TariffCategory,
-            TariffRate: meter.TariffRate,
-            LastReading: meter.LastReading,
-            LastSynced: meter.LastReadingAt
-        );
-    }
+        Id = meter.Id,
+        OwnerId = meter.OwnerId,
+        OwnerName = meter.Owner.Name,
+        ZoneId = meter.ZoneId,
+        ZoneName = meter.Zone.Name,
+        Address = meter.Address,
+
+        Status = meter.IsActive
+            ? "Active"
+            : "Deactivated",
+
+        InstalledDate = DateOnly.FromDateTime(
+            meter.InstalledAt.AddMinutes(330)),
+
+        TariffCategory = meter.TariffCategory,
+        TariffRate = meter.TariffRate,
+        LastReading = meter.LastReading,
+        LastSynced = meter.LastReadingAt
+    };
+}
 }

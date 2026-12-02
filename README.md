@@ -65,7 +65,6 @@ The .env.example file documents environment variable names. It is not automatica
 ## Current Development Status
 
 Chunk 01 — Backend Foundation
-
 - Independent backend repository
 - ASP.NET Core Web API
 - Controller-based routing
@@ -124,7 +123,6 @@ Database credentials and demo passwords must not be committed to GitHub. Passwor
 ### Development Status
 
 Chunk 03 — Database Migrations and Phase 1 Data Seeding.
-
 Database schema, initial migration and development data seeding are implemented. Repository and service architecture will be implemented in Chunk 04.
 
 ## Backend Architecture
@@ -162,3 +160,27 @@ mapping, pagination, custom exceptions and
 transaction rollback.
 
 Chunk 04: Repository and Service Architecture.
+## Read APIs
+
+The API provides collection and individual record
+endpoints for users, zones, meters, bills, billDays,
+alerts, notifications, auditLogs and settings.
+
+Collection requests support:
+
+- Exact filtering
+- ne, contains, gte, lte, gt and lt operators
+- \_page and \_per_page pagination
+- \_sort ascending and descending sorting
+
+The response format is compatible with the
+existing Phase 1 JSON Server API.
+
+Page size is limited to 100 records.
+Unpaginated collections are limited to 2000 records.
+
+Read endpoints are restricted to local Development
+requests until authentication and role-based
+authorization are implemented.
+
+Chunk 05: PostgreSQL-backed Read APIs.

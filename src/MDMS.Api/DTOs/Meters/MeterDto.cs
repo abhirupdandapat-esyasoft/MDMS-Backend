@@ -1,16 +1,17 @@
 namespace MDMS.Api.DTOs.Meters;
 
-public sealed record MeterDto(
-    string Id,
-    string OwnerId,
-    string OwnerName,
-    string ZoneId,
-    string ZoneName,
-    string Address,
-    string Status,
-    DateOnly InstalledDate,
-    string TariffCategory,
-    decimal TariffRate,
-    decimal LastReading,
-    DateTime? LastSynced
-);
+public sealed class MeterDto
+{
+    public string Id { get; init; } = "";
+    public string OwnerId { get; init; } = "";
+    public string OwnerName { get; init; } = "";
+    public string ZoneId { get; init; } = "";
+    public string ZoneName { get; init; } = "";
+    public string Address { get; init; } = "";
+    public string Status { get; init; } = "";
+    public DateOnly InstalledDate { get; init; }
+    public string TariffCategory { get; init; } = "";
+    public decimal TariffRate { get; init; }
+    public decimal LastReading { get; init; }
+    public DateTime? LastSynced { get; init; }
+}
