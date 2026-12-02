@@ -217,3 +217,40 @@ enterprise-admin restricted until resource-level
 authorization is implemented.
 
 Chunk 06: JWT Authentication.
+
+## Role-Based Authorization
+
+MDMS supports three authenticated roles:
+
+- Customer (user)
+- Zone administrator (zone)
+- Enterprise administrator (enterprise)
+
+Authorization policies restrict administrative
+endpoints according to the authenticated role.
+
+ReadAccessScope applies database-level filtering
+using the authenticated user's ID and zone ID.
+
+Customers can access their own profiles, meters,
+bills, readings and notifications.
+
+Zone administrators can access customers, meters,
+bills, readings and alerts within their assigned zone.
+
+Enterprise administrators can access administrative
+resources across all zones.
+
+Personal notifications and user settings remain
+restricted to their respective owners.
+
+Authorization is applied before searching,
+filtering, counting and pagination.
+
+HTTP status codes:
+
+- 401: Missing, invalid or expired authentication
+- 403: Insufficient role permissions
+- 404: Resource not found within authorized scope
+
+Chunk 07: Role-Based Authorization and Data Isolation.

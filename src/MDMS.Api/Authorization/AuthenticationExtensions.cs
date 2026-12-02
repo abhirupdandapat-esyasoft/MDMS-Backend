@@ -1,6 +1,7 @@
 
 using System.Globalization;
 using System.Threading.RateLimiting;
+using MDMS.Api.Enums;
 using MDMS.Api.Models;
 using MDMS.Api.Repositories.Interfaces;
 using MDMS.Api.Services.Implementations;
@@ -23,6 +24,13 @@ public static class AuthenticationExtensions
         var jwt = JwtOptions.Load(configuration);
 
         services.AddSingleton(jwt);
+        services.AddHttpContextAccessor();
+
+services.AddScoped<
+    ICurrentUserService,
+    CurrentUserService>();
+
+services.AddScoped<ReadAccessScope>();
 
         services.AddScoped<
             IPasswordHasher<User>,
@@ -127,6 +135,15 @@ public static class AuthenticationExtensions
                             return;
                         }
 
+                        if (user.Role != UserRole.EnterpriseAdmin
+    && string.IsNullOrWhiteSpace(user.ZoneId))
+{
+    context.Fail(
+        "No zone is assigned to this account.");
+
+    return;
+}
+
                         if (role != AuthClaims.RoleName(user.Role)
                             || zoneId != user.ZoneId)
                         {
@@ -139,8 +156,52 @@ public static class AuthenticationExtensions
                 };
             });
 
-        services.AddAuthorization();
+services.AddAuthorization(options =>
+{
+    options.AddPolicy(
+        AuthPolicies.CustomerOnly,
+        policy =>
+        {
+            policy.RequireAuthenticatedUser();
 
+            policy.RequireRole(
+                AuthClaims.EndUser);
+        });
+
+    options.AddPolicy(
+        AuthPolicies.ZoneAdminOnly,
+        policy =>
+        {
+            policy.RequireAuthenticatedUser();
+
+            policy.RequireRole(
+                AuthClaims.ZoneAdmin);
+
+            policy.RequireClaim(
+                AuthClaims.ZoneId);
+        });
+
+    options.AddPolicy(
+        AuthPolicies.EnterpriseOnly,
+        policy =>
+        {
+            policy.RequireAuthenticatedUser();
+
+            policy.RequireRole(
+                AuthClaims.EnterpriseAdmin);
+        });
+
+    options.AddPolicy(
+        AuthPolicies.Administrator,
+        policy =>
+        {
+            policy.RequireAuthenticatedUser();
+
+            policy.RequireRole(
+                AuthClaims.ZoneAdmin,
+                AuthClaims.EnterpriseAdmin);
+        });
+});
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode =
