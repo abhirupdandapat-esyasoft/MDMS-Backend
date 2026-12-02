@@ -76,3 +76,53 @@ Chunk 01 — Backend Foundation
 - User Secrets initialization
 
 The frontend continues using JSON Server until the database-backed APIs and authentication are implemented.
+
+## Database Migrations and Demo Seeding
+
+The database schema is managed through Entity Framework Core migrations.
+
+### Apply Migrations
+
+Run the following commands from the backend repository root:
+
+```powershell
+dotnet tool restore
+
+$env:ASPNETCORE_ENVIRONMENT = "Development"
+
+dotnet ef database update --project src/MDMS.Api/MDMS.Api.csproj --startup-project src/MDMS.Api/MDMS.Api.csproj
+```
+
+### Demo Data
+
+The original synthetic Phase 1 dataset is available at:
+
+`src/MDMS.Api/SeedData/phase1-db.json`
+
+The database seeder imports zones, users, meters, bills, daily bill records, alerts, notifications, audit logs and settings.
+
+It also generates hourly consumption readings, password hashes and user-status history.
+
+Configure `Seed:DemoPassword` using .NET User Secrets before running the seeder. Use a development-only password of at least 12 characters.
+
+### Execute Seeder
+
+```powershell
+dotnet run --project src/MDMS.Api/MDMS.Api.csproj --no-launch-profile -- --seed
+```
+
+The seeder is restricted to the Development environment and executes inside a database transaction. It skips an already initialized database.
+
+The original dataset contains 4 zones, 53 users, 60 meters, 720 bills and 21,900 daily bill records. The seeder generates 525,600 historical hourly readings and additional recent simulated readings for active meters.
+
+Account creation and deactivation dates and zone coordinates are synthetic demonstration additions.
+
+### Security
+
+Database credentials and demo passwords must not be committed to GitHub. Passwords are stored using ASP.NET Core PasswordHasher.
+
+### Development Status
+
+Chunk 03 — Database Migrations and Phase 1 Data Seeding.
+
+Database schema, initial migration and development data seeding are implemented. Repository and service architecture will be implemented in Chunk 04.

@@ -1,8 +1,20 @@
 
 using MDMS.Api.Data;
+using MDMS.Api.Data.Seeding;
 using Microsoft.EntityFrameworkCore;
 
-var builder = WebApplication.CreateBuilder(args);
+var seedRequested = args.Contains(
+    "--seed",
+    StringComparer.OrdinalIgnoreCase);
+
+var applicationArgs = args
+    .Where(x => !x.Equals(
+        "--seed",
+        StringComparison.OrdinalIgnoreCase))
+    .ToArray();
+
+var builder = WebApplication.CreateBuilder(
+    applicationArgs);
 
 builder.Services.AddControllers();
 
@@ -21,10 +33,13 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "DefaultConnection is not configured.");
 }
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-{
-    options.UseNpgsql(connectionString);
-});
+builder.Services.AddDbContext<ApplicationDbContext>(
+    options =>
+    {
+        options.UseNpgsql(connectionString);
+    });
+
+builder.Services.AddScoped<DatabaseSeeder>();
 
 var allowedOrigins = builder.Configuration
     .GetSection("Cors:AllowedOrigins")
@@ -41,6 +56,19 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+if (seedRequested)
+{
+    await using var scope =
+        app.Services.CreateAsyncScope();
+
+    var seeder = scope.ServiceProvider
+        .GetRequiredService<DatabaseSeeder>();
+
+    await seeder.SeedAsync();
+
+    return;
+}
 
 if (app.Environment.IsDevelopment())
 {

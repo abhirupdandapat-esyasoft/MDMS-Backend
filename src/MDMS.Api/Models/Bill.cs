@@ -1,4 +1,3 @@
-
 using MDMS.Api.Enums;
 
 namespace MDMS.Api.Models;
@@ -13,11 +12,15 @@ public class Bill
 
     public string MeterId { get; set; } = string.Empty;
 
+    public string ZoneId { get; set; } = string.Empty;
+
     public DateOnly PeriodStart { get; set; }
 
     public DateOnly PeriodEnd { get; set; }
 
     public DateOnly DueDate { get; set; }
+
+    public DateOnly? PaidDate { get; set; }
 
     public decimal ConsumptionKwh { get; set; }
 
@@ -30,6 +33,8 @@ public class Bill
     public User User { get; set; } = null!;
 
     public Meter Meter { get; set; } = null!;
+
+    public Zone Zone { get; set; } = null!;
 
     public ICollection<BillDay> BillDays { get; set; }
         = new List<BillDay>();
