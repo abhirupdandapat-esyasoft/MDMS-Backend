@@ -1,16 +1,33 @@
 
+using MDMS.Api.Common.Extensions;
 using MDMS.Api.Data;
 using MDMS.Api.Data.Seeding;
+using MDMS.Api.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 
 var seedRequested = args.Contains(
     "--seed",
     StringComparer.OrdinalIgnoreCase);
 
+var verifyRequested = args.Contains(
+    "--verify-architecture",
+    StringComparer.OrdinalIgnoreCase);
+
+if (seedRequested && verifyRequested)
+{
+    throw new InvalidOperationException(
+        "Specify only one execution mode.");
+}
+
 var applicationArgs = args
-    .Where(x => !x.Equals(
-        "--seed",
-        StringComparison.OrdinalIgnoreCase))
+    .Where(x =>
+        !x.Equals(
+            "--seed",
+            StringComparison.OrdinalIgnoreCase)
+        &&
+        !x.Equals(
+            "--verify-architecture",
+            StringComparison.OrdinalIgnoreCase))
     .ToArray();
 
 var builder = WebApplication.CreateBuilder(
@@ -41,6 +58,8 @@ builder.Services.AddDbContext<ApplicationDbContext>(
 
 builder.Services.AddScoped<DatabaseSeeder>();
 
+builder.Services.AddApplicationServices();
+
 var allowedOrigins = builder.Configuration
     .GetSection("Cors:AllowedOrigins")
     .Get<string[]>() ?? Array.Empty<string>();
@@ -57,18 +76,34 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-if (seedRequested)
+if (seedRequested || verifyRequested)
 {
+    if (!app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException(
+            "This execution mode requires Development.");
+    }
+
     await using var scope =
         app.Services.CreateAsyncScope();
 
-    var seeder = scope.ServiceProvider
-        .GetRequiredService<DatabaseSeeder>();
+    if (seedRequested)
+    {
+        var seeder = scope.ServiceProvider
+            .GetRequiredService<DatabaseSeeder>();
 
-    await seeder.SeedAsync();
+        await seeder.SeedAsync();
+    }
+    else
+    {
+        await ArchitectureVerifier.RunAsync(
+            scope.ServiceProvider);
+    }
 
     return;
 }
+
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
