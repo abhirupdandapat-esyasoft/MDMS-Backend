@@ -1,0 +1,402 @@
+
+using MDMS.Api.Common.Exceptions;
+using MDMS.Api.Common.Querying;
+using MDMS.Api.DTOs.Meters;
+using MDMS.Api.DTOs.Read;
+using MDMS.Api.Enums;
+using MDMS.Api.Models;
+using MDMS.Api.Repositories.Interfaces;
+using MDMS.Api.Services.Interfaces;
+using Microsoft.EntityFrameworkCore;
+
+namespace MDMS.Api.Services.Implementations;
+
+public sealed class ReadService : IReadService
+{
+    private readonly IUnitOfWork _unitOfWork;
+
+    public ReadService(IUnitOfWork unitOfWork)
+    {
+        _unitOfWork = unitOfWork;
+    }
+
+    public Task<object> ReadAsync(
+        string resource,
+        IQueryCollection parameters,
+        string? id,
+        CancellationToken ct = default)
+    {
+        return resource switch
+        {
+            "users" => ReadQuery.ExecuteAsync(
+                Users(), parameters, id, ct),
+
+            "zones" => ReadQuery.ExecuteAsync(
+                Zones(), parameters, id, ct),
+
+            "meters" => ReadQuery.ExecuteAsync(
+                Meters(), parameters, id, ct),
+
+            "bills" => ReadQuery.ExecuteAsync(
+                Bills(), parameters, id, ct),
+
+            "billDays" => ReadQuery.ExecuteAsync(
+                BillDays(), parameters, id, ct),
+
+            "alerts" => ReadQuery.ExecuteAsync(
+                Alerts(), parameters, id, ct),
+
+            "notifications" => ReadQuery.ExecuteAsync(
+                Notifications(), parameters, id, ct),
+
+            "auditLogs" => ReadQuery.ExecuteAsync(
+                AuditLogs(), parameters, id, ct),
+
+            "settings" => SettingsAsync(
+                parameters, id, ct),
+
+            _ => throw new NotFoundException(
+                $"Unknown resource '{resource}'.")
+        };
+    }
+
+    private IQueryable<TEntity> Query<TEntity>()
+        where TEntity : class
+    {
+        return _unitOfWork
+            .GetRepository<TEntity>()
+            .Query();
+    }
+
+    private IQueryable<UserReadDto> Users()
+    {
+        var meters = _unitOfWork.Meters.Query();
+
+        return _unitOfWork.Users.Query()
+            .Select(x => new UserReadDto
+            {
+                Id = x.Id,
+                Name = x.Name,
+                Email = x.Email,
+                Phone = x.Phone ?? "",
+
+                Role = x.Role == UserRole.EndUser
+                    ? "user"
+                    : x.Role == UserRole.ZoneAdmin
+                        ? "zone"
+                        : "enterprise",
+
+                ZoneId = x.ZoneId,
+
+                Status = x.IsActive
+                    ? "Active"
+                    : "Deactivated",
+
+                MeterCount = meters.Count(
+                    m => m.OwnerId == x.Id)
+            });
+    }
+
+    private IQueryable<ZoneReadDto> Zones()
+    {
+        var users = _unitOfWork.Users.Query();
+        var meters = _unitOfWork.Meters.Query();
+
+        return Query<Zone>()
+            .Select(x => new ZoneReadDto
+            {
+                Id = x.Id,
+                Name = x.Name,
+                AdminId = x.AdminId,
+
+                AdminName = users
+                    .Where(u => u.Id == x.AdminId)
+                    .Select(u => u.Name)
+                    .FirstOrDefault() ?? "",
+
+                Location = x.Location,
+                Pincode = x.Pincode,
+                Description = x.Description,
+
+                Status = x.IsActive
+                    ? "Active"
+                    : "Deactivated",
+
+                TotalMeters = meters.Count(
+                    m => m.ZoneId == x.Id),
+
+                ActiveMeters = meters.Count(
+                    m => m.ZoneId == x.Id
+                        && m.IsActive),
+
+                Latitude = x.Latitude,
+                Longitude = x.Longitude
+            });
+    }
+
+    private IQueryable<MeterDto> Meters()
+    {
+        return _unitOfWork.Meters.Query()
+            .Select(x => new MeterDto
+            {
+                Id = x.Id,
+                OwnerId = x.OwnerId,
+                OwnerName = x.Owner.Name,
+                ZoneId = x.ZoneId,
+                ZoneName = x.Zone.Name,
+                Address = x.Address,
+
+                Status = x.IsActive
+                    ? "Active"
+                    : "Deactivated",
+
+                InstalledDate = DateOnly.FromDateTime(
+                    x.InstalledAt.AddMinutes(330)),
+
+                TariffCategory = x.TariffCategory,
+                TariffRate = x.TariffRate,
+                LastReading = x.LastReading,
+                LastSynced = x.LastReadingAt
+            });
+    }
+
+    private IQueryable<BillReadDto> Bills()
+    {
+        return Query<Bill>()
+            .Select(x => new BillReadDto
+            {
+                Id = x.Id,
+                MeterId = x.MeterId,
+                UserId = x.UserId,
+                ZoneId = x.ZoneId,
+
+                Month = x.PeriodStart.Year.ToString()
+                    + "-"
+                    + (x.PeriodStart.Month < 10 ? "0" : "")
+                    + x.PeriodStart.Month.ToString(),
+
+                GeneratedDate = DateOnly.FromDateTime(
+                    x.CreatedAt.AddMinutes(330)),
+
+                DueDate = x.DueDate,
+                Consumption = x.ConsumptionKwh,
+                Amount = x.Amount,
+
+                Status = x.Status == BillStatus.Paid
+                    ? "Paid"
+                    : x.Status == BillStatus.Pending
+                        ? "Pending"
+                        : "Overdue",
+
+                PaidDate = x.PaidDate
+            });
+    }
+
+    private IQueryable<BillDayReadDto> BillDays()
+    {
+        return Query<BillDay>()
+            .Select(x => new BillDayReadDto
+            {
+                Id = "DAY-"
+                    + (x.Id < 10
+                        ? "00"
+                        : x.Id < 100
+                            ? "0"
+                            : "")
+                    + x.Id.ToString(),
+
+                BillId = x.BillId,
+                MeterId = x.Bill.MeterId,
+                Date = x.Date,
+                Reading = x.Reading,
+                Consumption = x.ConsumptionKwh,
+                Cost = x.Cost,
+                Notes = x.Notes
+            });
+    }
+
+    private IQueryable<AlertReadDto> Alerts()
+    {
+        var zones = Query<Zone>();
+
+        return Query<Alert>()
+            .Select(x => new AlertReadDto
+            {
+                Id = x.Id,
+                ZoneId = x.ZoneId,
+
+                ZoneName = zones
+                    .Where(z => z.Id == x.ZoneId)
+                    .Select(z => z.Name)
+                    .FirstOrDefault() ?? "",
+
+                MeterId = x.MeterId,
+                Title = x.Title,
+                Message = x.Message,
+
+                Severity =
+                    x.Severity == AlertSeverity.Low
+                        ? "Low"
+                    : x.Severity == AlertSeverity.Medium
+                        ? "Medium"
+                    : x.Severity == AlertSeverity.High
+                        ? "High"
+                    : x.Severity == AlertSeverity.Critical
+                        ? "Critical"
+                    : x.Severity == AlertSeverity.Warning
+                        ? "Warning"
+                        : "Info",
+
+                Status = x.Status == AlertStatus.Resolved
+                    ? "Resolved"
+                    : x.Status == AlertStatus.Acknowledged
+                        ? "Acknowledged"
+                        : "Open",
+
+                CreatedAt = x.CreatedAt
+            });
+    }
+
+    private IQueryable<NotificationReadDto> Notifications()
+    {
+        return Query<Notification>()
+            .Select(x => new NotificationReadDto
+            {
+                Id = x.Id,
+                UserId = x.UserId,
+
+                Type =
+                    x.Type == NotificationType.BillGenerated
+                        ? "bill_generated"
+                    : x.Type == NotificationType.PaymentDue
+                        ? "payment_due"
+                    : x.Type == NotificationType.PaymentReceived
+                        ? "payment_received"
+                    : x.Type == NotificationType.HighConsumption
+                        ? "high_consumption"
+                    : x.Type == NotificationType.Maintenance
+                        ? "maintenance"
+                    : x.Type == NotificationType.Bill
+                        ? "bill"
+                    : x.Type == NotificationType.Alert
+                        ? "alert"
+                    : x.Type == NotificationType.Account
+                        ? "account"
+                        : "general",
+
+                Title = x.Title,
+                Message = x.Message,
+                CreatedAt = x.CreatedAt,
+                Read = x.IsRead
+            });
+    }
+
+    private IQueryable<AuditLogReadDto> AuditLogs()
+    {
+        var users = _unitOfWork.Users.Query();
+
+        return Query<AuditLog>()
+            .Select(x => new AuditLogReadDto
+            {
+                Id = x.Id,
+                Timestamp = x.CreatedAt,
+                UserId = x.ActorId,
+
+                UserName = users
+                    .Where(u => u.Id == x.ActorId)
+                    .Select(u => u.Name)
+                    .FirstOrDefault() ?? "System",
+
+                Action = x.Action,
+                Resource = x.ResourceType,
+                Status = x.Result
+            });
+    }
+
+    private async Task<object> SettingsAsync(
+        IQueryCollection parameters,
+        string? id,
+        CancellationToken ct)
+    {
+        var zoneSettings = await Query<ZoneSettings>()
+            .Select(x => new SettingsReadDto
+            {
+                Id = "SET-" + x.ZoneId,
+                Scope = "zone",
+                ZoneId = x.ZoneId,
+
+                HighConsumptionThreshold =
+                    x.HighConsumptionThreshold,
+
+                LowConsumptionThreshold =
+                    x.LowConsumptionThreshold,
+
+                AbnormalReadingFrequency =
+                    x.AbnormalReadingFrequency,
+
+                InactiveMeterDays = x.InactiveMeterDays,
+
+                EmailNotifications = x.EmailNotifications,
+                SmsNotifications = x.SmsNotifications
+            })
+            .ToListAsync(ct);
+
+        var enterpriseSettings =
+            await Query<EnterpriseSettings>()
+                .Select(x => new SettingsReadDto
+                {
+                    Id = "SET-ENTERPRISE",
+                    Scope = "enterprise",
+
+                    DataRetentionMonths =
+                        x.DataRetentionMonths,
+
+                    AuditRetentionMonths =
+                        x.AuditRetentionMonths,
+
+                    AutoLogoutMinutes =
+                        x.SessionTimeoutMinutes,
+
+                    Timezone = x.TimeZone,
+                    Language = x.DefaultLanguage,
+                    Currency = x.Currency,
+
+                    EmailNotifications =
+                        x.EmailNotifications,
+
+                    SmsNotifications =
+                        x.SmsNotifications
+                })
+                .ToListAsync(ct);
+
+        var userSettings = await Query<UserSettings>()
+            .Select(x => new SettingsReadDto
+            {
+                Id = "SET-" + x.UserId,
+                Scope = "user",
+                UserId = x.UserId,
+
+                Theme = x.Theme == ThemeMode.Light
+                    ? "light"
+                    : x.Theme == ThemeMode.Dark
+                        ? "dark"
+                        : "system",
+
+                Language = x.Language,
+
+                EmailNotifications =
+                    x.EmailNotifications,
+
+                SmsNotifications =
+                    x.SmsNotifications
+            })
+            .ToListAsync(ct);
+
+        var settings = zoneSettings
+            .Concat(enterpriseSettings)
+            .Concat(userSettings);
+
+        return ReadQuery.ExecuteLocal(
+            settings, parameters, id);
+    }
+}

@@ -6,6 +6,9 @@ public interface IUnitOfWork
 
     IMeterRepository Meters { get; }
 
+    IRepository<TEntity> GetRepository<TEntity>()
+    where TEntity : class;
+    
     Task<int> SaveChangesAsync(
         CancellationToken ct = default);
 
