@@ -30,6 +30,12 @@ public sealed class GlobalExceptionHandler
                 exception.Message
             ),
 
+            AuthenticationFailedException => (
+                StatusCodes.Status401Unauthorized,
+                "Authentication failed",
+                exception.Message
+            ),
+
             ForbiddenException => (
                 StatusCodes.Status403Forbidden,
                 "Access denied",

@@ -1,12 +1,14 @@
 using MDMS.Api.Authorization;
 using MDMS.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MDMS.Api.Controllers;
 
 [ApiController]
 [Route("api")]
 [DevelopmentOnly]
+[Authorize(Roles = AuthClaims.EnterpriseAdmin)]
 public sealed class ReadController : ControllerBase
 {
     private readonly IReadService _readService;

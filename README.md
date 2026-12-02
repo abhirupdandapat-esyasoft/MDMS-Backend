@@ -65,6 +65,7 @@ The .env.example file documents environment variable names. It is not automatica
 ## Current Development Status
 
 Chunk 01 — Backend Foundation
+
 - Independent backend repository
 - ASP.NET Core Web API
 - Controller-based routing
@@ -160,6 +161,7 @@ mapping, pagination, custom exceptions and
 transaction rollback.
 
 Chunk 04: Repository and Service Architecture.
+
 ## Read APIs
 
 The API provides collection and individual record
@@ -184,3 +186,34 @@ requests until authentication and role-based
 authorization are implemented.
 
 Chunk 05: PostgreSQL-backed Read APIs.
+
+## Authentication
+
+MDMS uses JWT Bearer authentication with
+ASP.NET Core Identity password hashing.
+
+Configure the JWT signing key through
+.NET User Secrets or environment variables.
+
+Authentication endpoints:
+
+POST /api/auth/login
+GET /api/auth/me
+
+Access tokens are signed using HS256 and
+expire after 60 minutes by default.
+
+Every authenticated request validates the
+token signature, issuer, audience and lifetime.
+
+The current account status, role and zone
+assignment are also verified against PostgreSQL.
+
+Login requests are limited to 10 requests
+per IP address per minute.
+
+Read APIs remain development-only and
+enterprise-admin restricted until resource-level
+authorization is implemented.
+
+Chunk 06: JWT Authentication.
