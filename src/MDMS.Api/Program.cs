@@ -7,6 +7,22 @@ using MDMS.Api.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 
+
+var emailTestRequested = args.Contains(
+    "--test-email",
+    StringComparer.OrdinalIgnoreCase);
+
+if (emailTestRequested)
+{
+    if (args.Length != 1)
+    {
+        throw new InvalidOperationException(
+            "Run --test-email as a separate command.");
+    }
+
+    args = Array.Empty<string>();
+}
+
 var seedRequested = args.Contains(
     "--seed",
     StringComparer.OrdinalIgnoreCase);
@@ -91,6 +107,9 @@ builder.Services.AddScoped<DatabaseSeeder>();
 
 builder.Services.AddApplicationServices();
 
+builder.Services.AddMdmsEmail(
+    builder.Configuration);
+
 builder.Services.AddMdmsAuthentication(
     builder.Configuration);
 
@@ -109,6 +128,25 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+if (emailTestRequested)
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException(
+            "Email verification requires Development.");
+    }
+
+    await using var scope =
+        app.Services.CreateAsyncScope();
+
+    var success = await EmailVerifier.RunAsync(
+        scope.ServiceProvider);
+
+    Environment.ExitCode = success ? 0 : 1;
+
+    return;
+}
 
 if (seedRequested || verifyRequested)
 {
