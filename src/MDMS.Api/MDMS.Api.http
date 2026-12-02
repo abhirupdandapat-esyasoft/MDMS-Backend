@@ -1,11 +1,37 @@
 @baseUrl = http://localhost:5000
+@accessToken = REPLACE_LOCALLY
+
+### Health check
 
 GET {{baseUrl}}/api/health
 Accept: application/json
 
-###
+### Login
 
-GET {{baseUrl}}/api/health/database
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "enterprise@mdms.example",
+    "password": "REPLACE_LOCALLY"
+}
+
+### Current user
+
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Zones
+
+GET {{baseUrl}}/api/zones
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Paginated meters
+
+GET {{baseUrl}}/api/meters?_page=1&_per_page=5
+Authorization: Bearer {{accessToken}}
 Accept: application/json
 
 ###

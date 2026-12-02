@@ -1,0 +1,204 @@
+
+using System.Globalization;
+using System.Threading.RateLimiting;
+using MDMS.Api.Models;
+using MDMS.Api.Repositories.Interfaces;
+using MDMS.Api.Services.Implementations;
+using MDMS.Api.Services.Interfaces;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+
+namespace MDMS.Api.Authorization;
+
+public static class AuthenticationExtensions
+{
+    public static IServiceCollection AddMdmsAuthentication(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var jwt = JwtOptions.Load(configuration);
+
+        services.AddSingleton(jwt);
+
+        services.AddScoped<
+            IPasswordHasher<User>,
+            PasswordHasher<User>>();
+
+        services.AddScoped<
+            IJwtTokenService,
+            JwtTokenService>();
+
+        services.AddScoped<
+            IAuthService,
+            AuthService>();
+
+        services.AddAuthentication(
+                JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer(options =>
+            {
+                options.MapInboundClaims = false;
+
+                options.IncludeErrorDetails = false;
+
+                options.TokenValidationParameters =
+                    new TokenValidationParameters
+                    {
+                        ValidateIssuer = true,
+
+                        ValidIssuer = jwt.Issuer,
+
+                        ValidateAudience = true,
+
+                        ValidAudience = jwt.Audience,
+
+                        ValidateLifetime = true,
+
+                        RequireExpirationTime = true,
+
+                        RequireSignedTokens = true,
+
+                        ValidateIssuerSigningKey = true,
+
+                        IssuerSigningKey =
+                            new SymmetricSecurityKey(
+                                jwt.SigningKey),
+
+                        ValidAlgorithms = new[]
+                        {
+                            SecurityAlgorithms.HmacSha256
+                        },
+
+                        ClockSkew = TimeSpan.Zero,
+
+                        NameClaimType = AuthClaims.Name,
+
+                        RoleClaimType = AuthClaims.Role
+                    };
+
+                options.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = async context =>
+                    {
+                        var userId = context.Principal?
+                            .FindFirst(AuthClaims.UserId)?
+                            .Value;
+
+                        var role = context.Principal?
+                            .FindFirst(AuthClaims.Role)?
+                            .Value;
+
+                        var zoneId = context.Principal?
+                            .FindFirst(AuthClaims.ZoneId)?
+                            .Value;
+
+                        if (string.IsNullOrWhiteSpace(userId))
+                        {
+                            context.Fail("Invalid identity.");
+
+                            return;
+                        }
+
+                        var unitOfWork =
+                            context.HttpContext.RequestServices
+                                .GetRequiredService<IUnitOfWork>();
+
+                        var user = await unitOfWork.Users
+                            .Query()
+                            .Where(x => x.Id == userId)
+                            .Select(x => new
+                            {
+                                x.IsActive,
+                                x.Role,
+                                x.ZoneId
+                            })
+                            .SingleOrDefaultAsync(
+                                context.HttpContext
+                                    .RequestAborted);
+
+                        if (user is null || !user.IsActive)
+                        {
+                            context.Fail(
+                                "Account is no longer active.");
+
+                            return;
+                        }
+
+                        if (role != AuthClaims.RoleName(user.Role)
+                            || zoneId != user.ZoneId)
+                        {
+                            context.Fail(
+                                "Account permissions have changed.");
+
+                            return;
+                        }
+                    }
+                };
+            });
+
+        services.AddAuthorization();
+
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode =
+                StatusCodes.Status429TooManyRequests;
+
+            options.AddPolicy("login", context =>
+            {
+                var ip = context.Connection
+                    .RemoteIpAddress?
+                    .ToString() ?? "unknown";
+
+                return RateLimitPartition
+                    .GetFixedWindowLimiter(
+                        partitionKey: ip,
+                        factory: _ =>
+                            new FixedWindowRateLimiterOptions
+                            {
+                                PermitLimit = 10,
+
+                                Window =
+                                    TimeSpan.FromMinutes(1),
+
+                                QueueLimit = 0,
+
+                                AutoReplenishment = true
+                            });
+            });
+
+            options.OnRejected = async (context, ct) =>
+            {
+                if (context.Lease.TryGetMetadata(
+                    MetadataName.RetryAfter,
+                    out var retryAfter))
+                {
+                    context.HttpContext.Response
+                        .Headers["Retry-After"] =
+                            Math.Ceiling(
+                                retryAfter.TotalSeconds)
+                            .ToString(
+                                CultureInfo.InvariantCulture);
+                }
+
+                await context.HttpContext.Response
+                    .WriteAsJsonAsync(
+                        new ProblemDetails
+                        {
+                            Status = 429,
+
+                            Title = "Too many requests",
+
+                            Detail =
+                                "Too many login attempts. "
+                                + "Please try again later."
+                        },
+                        cancellationToken: ct);
+            };
+        });
+
+        return services;
+    }
+}

@@ -1,9 +1,11 @@
 
+using MDMS.Api.Authorization;
 using MDMS.Api.Common.Extensions;
 using MDMS.Api.Data;
 using MDMS.Api.Data.Seeding;
 using MDMS.Api.Diagnostics;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
 
 var seedRequested = args.Contains(
     "--seed",
@@ -37,7 +39,36 @@ builder.Services.AddControllers();
 
 builder.Services.AddEndpointsApiExplorer();
 
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition(
+        "Bearer",
+        new OpenApiSecurityScheme
+        {
+            Name = "Authorization",
+
+            Type = SecuritySchemeType.Http,
+
+            Scheme = "bearer",
+
+            BearerFormat = "JWT",
+
+            In = ParameterLocation.Header,
+
+            Description =
+                "Enter the JWT access token."
+        });
+
+    options.AddSecurityRequirement(document =>
+        new OpenApiSecurityRequirement
+        {
+            [
+                new OpenApiSecuritySchemeReference(
+                    "Bearer",
+                    document)
+            ] = []
+        });
+});
 
 builder.Services.AddHealthChecks();
 
@@ -59,6 +90,9 @@ builder.Services.AddDbContext<ApplicationDbContext>(
 builder.Services.AddScoped<DatabaseSeeder>();
 
 builder.Services.AddApplicationServices();
+
+builder.Services.AddMdmsAuthentication(
+    builder.Configuration);
 
 var allowedOrigins = builder.Configuration
     .GetSection("Cors:AllowedOrigins")
@@ -114,6 +148,12 @@ if (app.Environment.IsDevelopment())
 app.UseRouting();
 
 app.UseCors("FrontendPolicy");
+
+app.UseRateLimiter();
+
+app.UseAuthentication();
+
+app.UseAuthorization();
 
 app.MapControllers();
 
