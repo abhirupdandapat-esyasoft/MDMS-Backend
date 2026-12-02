@@ -16,9 +16,12 @@ public enum BillStatus
 
 public enum AlertSeverity
 {
+    Low,
+    Medium,
+    High,
+    Critical,
     Info,
-    Warning,
-    Critical
+    Warning
 }
 
 public enum AlertStatus
@@ -33,7 +36,12 @@ public enum NotificationType
     General,
     Bill,
     Alert,
-    Account
+    Account,
+    BillGenerated,
+    HighConsumption,
+    Maintenance,
+    PaymentDue,
+    PaymentReceived
 }
 
 public enum NotificationChannel

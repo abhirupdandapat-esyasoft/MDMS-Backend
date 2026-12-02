@@ -1,4 +1,3 @@
-
 namespace MDMS.Api.Models;
 
 public class Meter
@@ -11,7 +10,11 @@ public class Meter
 
     public string ZoneId { get; set; } = string.Empty;
 
+    public string Address { get; set; } = string.Empty;
+
     public string TariffCategory { get; set; } = string.Empty;
+
+    public decimal TariffRate { get; set; }
 
     public decimal LastReading { get; set; }
 

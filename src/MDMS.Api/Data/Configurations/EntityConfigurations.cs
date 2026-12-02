@@ -106,6 +106,12 @@ public class MeterConfiguration : IEntityTypeConfiguration<Meter>
         builder.Property(x => x.TariffCategory)
             .HasMaxLength(100);
 
+        builder.Property(x => x.Address)
+            .HasMaxLength(500);
+
+        builder.Property(x => x.TariffRate)
+            .HasPrecision(18, 4);
+
         builder.Property(x => x.LastReading)
             .HasPrecision(18, 4);
 
@@ -172,6 +178,17 @@ public class BillConfiguration : IEntityTypeConfiguration<Bill>
 
         builder.Property(x => x.Id).HasMaxLength(64);
 
+        builder.HasOne(x => x.Zone)
+            .WithMany()
+            .HasForeignKey(x => x.ZoneId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasIndex(x => new
+        {
+            x.ZoneId,
+            x.PeriodStart
+        });
+
         builder.Property(x => x.BillNumber)
             .HasMaxLength(100)
             .IsRequired();
@@ -216,6 +233,12 @@ public class BillDayConfiguration
 
         builder.Property(x => x.Cost)
             .HasPrecision(18, 2);
+
+        builder.Property(x => x.Reading)
+            .HasPrecision(18, 4);
+
+        builder.Property(x => x.Notes)
+            .HasMaxLength(500);
 
         builder.HasIndex(x => new { x.BillId, x.Date })
             .IsUnique();
@@ -401,19 +424,21 @@ public class UserSettingsConfiguration
 public class ZoneSettingsConfiguration
     : IEntityTypeConfiguration<ZoneSettings>
 {
-    public void Configure(EntityTypeBuilder<ZoneSettings> builder)
+    public void Configure(
+        EntityTypeBuilder<ZoneSettings> builder)
     {
         builder.ToTable("zone_settings", table =>
         {
             table.HasCheckConstraint(
                 "ck_zone_thresholds",
-                "\"HighConsumptionThreshold\" >= 0 AND " +
-                "\"CriticalConsumptionThreshold\" >= " +
-                "\"HighConsumptionThreshold\"");
+                "\"LowConsumptionThreshold\" >= 0 AND " +
+                "\"HighConsumptionThreshold\" >= " +
+                "\"LowConsumptionThreshold\"");
 
             table.HasCheckConstraint(
-                "ck_zone_offline_threshold",
-                "\"OfflineThresholdMinutes\" > 0");
+                "ck_zone_frequency",
+                "\"AbnormalReadingFrequency\" > 0 AND " +
+                "\"InactiveMeterDays\" > 0");
         });
 
         builder.HasKey(x => x.ZoneId);
@@ -421,7 +446,7 @@ public class ZoneSettingsConfiguration
         builder.Property(x => x.HighConsumptionThreshold)
             .HasPrecision(18, 4);
 
-        builder.Property(x => x.CriticalConsumptionThreshold)
+        builder.Property(x => x.LowConsumptionThreshold)
             .HasPrecision(18, 4);
 
         builder.HasOne(x => x.Zone)
