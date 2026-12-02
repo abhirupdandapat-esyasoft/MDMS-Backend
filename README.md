@@ -126,3 +126,39 @@ Database credentials and demo passwords must not be committed to GitHub. Passwor
 Chunk 03 — Database Migrations and Phase 1 Data Seeding.
 
 Database schema, initial migration and development data seeding are implemented. Repository and service architecture will be implemented in Chunk 04.
+
+## Backend Architecture
+
+The application follows a layered architecture:
+
+Controller -> Service -> Unit of Work
+-> Repository -> EF Core -> PostgreSQL
+
+The repository layer provides reusable database
+operations and entity-specific queries.
+
+The service layer handles business logic,
+validation and DTO mapping.
+
+The Unit of Work coordinates database changes
+and explicit transactions using a shared DbContext.
+
+Read-only queries use AsNoTracking by default.
+
+API exceptions are converted into standardized
+Problem Details responses by GlobalExceptionHandler.
+
+## Architecture Verification
+
+After applying migrations and seeding the
+development database, execute:
+
+dotnet run --project src/MDMS.Api/MDMS.Api.csproj --no-launch-profile -- --verify-architecture
+
+Run in the Development environment.
+
+The verifier checks repository queries, DTO
+mapping, pagination, custom exceptions and
+transaction rollback.
+
+Chunk 04: Repository and Service Architecture.
