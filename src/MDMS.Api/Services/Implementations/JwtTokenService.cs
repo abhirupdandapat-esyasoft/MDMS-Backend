@@ -45,8 +45,12 @@ public sealed class JwtTokenService : IJwtTokenService
                 new DateTimeOffset(now)
                     .ToUnixTimeSeconds()
                     .ToString(),
-                ClaimValueTypes.Integer64)
-        };
+                ClaimValueTypes.Integer64),
+
+            new (
+                PasswordVersion.ClaimType,
+                PasswordVersion.Create(user.PasswordHash))
+            };
 
         if (!string.IsNullOrWhiteSpace(user.ZoneId))
         {

@@ -121,7 +121,8 @@ services.AddScoped<ReadAccessScope>();
                             {
                                 x.IsActive,
                                 x.Role,
-                                x.ZoneId
+                                x.ZoneId,
+                                x.PasswordHash
                             })
                             .SingleOrDefaultAsync(
                                 context.HttpContext
@@ -134,6 +135,23 @@ services.AddScoped<ReadAccessScope>();
 
                             return;
                         }
+
+                        var passwordVersion = context.Principal?
+    .FindFirst(PasswordVersion.ClaimType)?.Value;
+
+var currentPasswordVersion =
+    PasswordVersion.Create(user.PasswordHash);
+
+if (!string.Equals(
+        passwordVersion,
+        currentPasswordVersion,
+        StringComparison.Ordinal))
+{
+    context.Fail(
+        "Session is no longer valid. Please sign in again.");
+
+    return;
+}
 
                         if (user.Role != UserRole.EnterpriseAdmin
     && string.IsNullOrWhiteSpace(user.ZoneId))
