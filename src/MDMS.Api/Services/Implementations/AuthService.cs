@@ -71,6 +71,23 @@ public sealed class AuthService : IAuthService
         "No zone is assigned to this account.");
 }
 
+        if (user.Role != UserRole.EnterpriseAdmin)
+{
+    var zoneActive = await _unitOfWork
+        .GetRepository<Zone>()
+        .Query()
+        .AnyAsync(
+            x => x.Id == user.ZoneId
+                && x.IsActive,
+            ct);
+
+    if (!zoneActive)
+    {
+        throw new ForbiddenException(
+            "Your assigned zone is inactive. "
+            + "Please contact your administrator.");
+    }
+}
         var userDto = await MapUserAsync(user, ct);
 
         var (token, expiresAt) =

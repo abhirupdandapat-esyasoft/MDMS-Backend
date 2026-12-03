@@ -40,6 +40,10 @@ public static class DependencyInjection
         services.AddExceptionHandler<
             GlobalExceptionHandler>();
 
+        services.AddScoped<
+            IZoneManagementService,
+            ZoneManagementService>();
+
         return services;
     }
 }
