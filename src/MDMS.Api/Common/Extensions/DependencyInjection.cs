@@ -49,8 +49,12 @@ public static class DependencyInjection
             ZoneManagementService>();
 
         services.AddScoped<
-    ICustomerManagementService,
-    CustomerManagementService>();
+            ICustomerManagementService,
+            CustomerManagementService>();
+
+        services.AddScoped<
+            IUserManagementService,
+            UserManagementService>();
 
         return services;
     }
