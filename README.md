@@ -307,3 +307,23 @@ Check the recipient inbox and PostgreSQL delivery log.
 SMTP acceptance does not guarantee inbox delivery.
 
 Chunk 09: Gmail SMTP Integration.
+
+## Password Recovery
+
+The frontend provides real forgot-password and reset-password
+pages connected to the ASP.NET Core backend.
+
+Routes:
+
+- /forgot-password
+- /reset-password/:token
+
+Forms use React Hook Form and display validation,
+loading states and backend errors.
+
+After a successful password reset, the existing
+authentication session is cleared and the user is
+redirected to Login.
+
+No SMTP credentials or password-reset tokens are
+stored in frontend storage.
