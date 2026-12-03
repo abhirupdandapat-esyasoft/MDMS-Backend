@@ -106,6 +106,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(
 builder.Services.AddScoped<DatabaseSeeder>();
 
 builder.Services.AddApplicationServices();
+builder.Services.AddScoped<MDMS.Api.Services.Implementations.PhaseOnePreviewService>();
 
 builder.Services.AddMdmsEmail(
     builder.Configuration);
