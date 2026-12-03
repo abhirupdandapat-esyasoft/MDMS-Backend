@@ -56,6 +56,9 @@ public static class DependencyInjection
             IUserManagementService,
             UserManagementService>();
 
+        services.AddScoped<
+            IProfileSettingsService,
+            ProfileSettingsService>();
         return services;
     }
 }

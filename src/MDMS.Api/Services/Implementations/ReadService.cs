@@ -376,7 +376,10 @@ private IQueryable<CustomerZoneReadDto> CustomerZones()
                     x.EmailNotifications,
 
                 SmsNotifications =
-                    x.SmsNotifications
+                    x.SmsNotifications,
+                
+                PasswordResetExpiryMinutes =
+                    x.PasswordResetExpiryMinutes,
             })
             .ToListAsync(ct);
 
