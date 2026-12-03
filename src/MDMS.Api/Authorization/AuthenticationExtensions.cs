@@ -124,7 +124,8 @@ services.AddScoped<ReadAccessScope>();
                                 x.IsActive,
                                 x.Role,
                                 x.ZoneId,
-                                x.PasswordHash
+                                x.PasswordHash,
+                                x.MustChangePassword
                             })
                             .SingleOrDefaultAsync(
                                 context.HttpContext
@@ -141,10 +142,10 @@ services.AddScoped<ReadAccessScope>();
                         
 
                         var passwordVersion = context.Principal?
-    .FindFirst(PasswordVersion.ClaimType)?.Value;
+                            .FindFirst(PasswordVersion.ClaimType)?.Value;
 
-var currentPasswordVersion =
-    PasswordVersion.Create(user.PasswordHash);
+                        var currentPasswordVersion =
+                            PasswordVersion.Create(user.PasswordHash);
 
 if (!string.Equals(
         passwordVersion,
@@ -193,6 +194,8 @@ if (user.Role != UserRole.EnterpriseAdmin)
 
                             return;
                         }
+                        context.HttpContext.Items["MustChangePassword"] =
+                            user.MustChangePassword;
                     }
                 };
             });

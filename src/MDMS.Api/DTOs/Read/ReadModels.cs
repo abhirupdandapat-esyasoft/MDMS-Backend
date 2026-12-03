@@ -92,6 +92,7 @@ public sealed class AuditLogReadDto
 
 public sealed class SettingsReadDto
 {
+    public int? PasswordResetExpiryMinutes { get; init; }
     public string Id { get; init; } = "";
     public string Scope { get; init; } = "";
 

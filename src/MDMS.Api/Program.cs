@@ -6,6 +6,7 @@ using MDMS.Api.Data.Seeding;
 using MDMS.Api.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
+using MDMS.Api.Middleware;
 
 
 var emailTestRequested = args.Contains(
@@ -192,6 +193,8 @@ app.UseCors("FrontendPolicy");
 app.UseRateLimiter();
 
 app.UseAuthentication();
+
+app.UseMiddleware<TemporaryPasswordMiddleware>();
 
 app.UseAuthorization();
 
