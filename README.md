@@ -254,3 +254,56 @@ HTTP status codes:
 - 404: Resource not found within authorized scope
 
 Chunk 07: Role-Based Authorization and Data Isolation.
+
+## Email Integration
+
+MDMS uses Gmail SMTP through MailKit.
+
+SMTP configuration:
+
+- Host: smtp.gmail.com
+- Port: 587
+- Encryption: STARTTLS
+- Authentication: Google App Password
+
+The SMTP email address and app password are stored
+using ASP.NET Core User Secrets during development.
+
+Required secret keys:
+
+- Smtp:Email
+- Smtp:Password
+- Smtp:TestRecipient
+
+Never commit real SMTP credentials.
+
+The IEmailService abstraction provides reusable
+email delivery functionality.
+
+EmailTemplates provides:
+
+- Account credentials emails
+- Password-reset emails
+- SMTP verification emails
+
+Delivery metadata is stored in PostgreSQL in the
+notification_delivery_logs table.
+
+Email bodies, passwords and reset tokens are not
+stored in delivery logs.
+
+### Test SMTP
+
+Set ASPNETCORE_ENVIRONMENT to Development.
+
+Run:
+
+```powershell
+dotnet run --project src/MDMS.Api/MDMS.Api.csproj --no-launch-profile -- --test-email
+```
+
+Check the recipient inbox and PostgreSQL delivery log.
+
+SMTP acceptance does not guarantee inbox delivery.
+
+Chunk 09: Gmail SMTP Integration.
