@@ -103,6 +103,8 @@ services.AddScoped<ReadAccessScope>();
                             .FindFirst(AuthClaims.ZoneId)?
                             .Value;
 
+                        
+
                         if (string.IsNullOrWhiteSpace(userId))
                         {
                             context.Fail("Invalid identity.");
@@ -136,6 +138,8 @@ services.AddScoped<ReadAccessScope>();
                             return;
                         }
 
+                        
+
                         var passwordVersion = context.Principal?
     .FindFirst(PasswordVersion.ClaimType)?.Value;
 
@@ -160,6 +164,25 @@ if (!string.Equals(
         "No zone is assigned to this account.");
 
     return;
+}
+
+if (user.Role != UserRole.EnterpriseAdmin)
+{
+    var zoneActive = await unitOfWork
+        .GetRepository<Zone>()
+        .Query()
+        .AnyAsync(
+            x => x.Id == user.ZoneId
+                && x.IsActive,
+            context.HttpContext.RequestAborted);
+
+    if (!zoneActive)
+    {
+        context.Fail(
+            "Your assigned zone is inactive.");
+
+        return;
+    }
 }
 
                         if (role != AuthClaims.RoleName(user.Role)
