@@ -515,4 +515,53 @@ public async Task<byte[]> ExportCsvAsync(
     throw new NotFoundException(
         "Unsupported export resource.");
 }
+public async Task<byte[]> ExportAuditPdfAsync(
+    IQueryCollection parameters,
+    CancellationToken ct = default)
+{
+    if (!_scope.Actor.IsEnterpriseAdmin)
+    {
+        throw new ForbiddenException(
+            "Enterprise administrator access is required.");
+    }
+
+    var rows = await ReadQuery.ExportAsync(
+        AuditLogs(),
+        parameters,
+        ct);
+
+    if (rows.Count > 1000)
+    {
+        throw new RequestValidationException(
+            "PDF export exceeds 1000 records. Apply more filters.");
+    }
+
+    return PdfTableWriter.Write(
+        "Enterprise Audit Logs",
+        [
+            $"Total matching records: {rows.Count}",
+
+            "Generated at: " +
+                DateTime.UtcNow.ToString(
+                    "yyyy-MM-dd HH:mm") + " UTC"
+        ],
+        [
+            "Timestamp UTC",
+            "User",
+            "Action",
+            "Resource",
+            "Status"
+        ],
+        rows.Select(x =>
+            new string?[]
+            {
+                x.Timestamp.ToString(
+                    "yyyy-MM-dd HH:mm:ss"),
+
+                x.UserName,
+                x.Action,
+                x.Resource,
+                x.Status
+            }));
+}
 }

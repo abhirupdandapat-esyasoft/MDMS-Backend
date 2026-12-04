@@ -67,6 +67,10 @@ public static class DependencyInjection
         services.AddScoped<
             IBulkMeterService,
             BulkMeterService>();
+
+        services.AddScoped<
+            IReportService,
+            ReportService>();
             
         return services;
     }
