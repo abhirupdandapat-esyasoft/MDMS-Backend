@@ -44,6 +44,10 @@ services.AddScoped<ReadAccessScope>();
             IAuthService,
             AuthService>();
 
+        services.AddScoped<
+            ISessionService,
+            SessionService>();
+
         services.AddAuthentication(
                 JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
@@ -147,44 +151,44 @@ services.AddScoped<ReadAccessScope>();
                         var currentPasswordVersion =
                             PasswordVersion.Create(user.PasswordHash);
 
-if (!string.Equals(
-        passwordVersion,
-        currentPasswordVersion,
-        StringComparison.Ordinal))
-{
-    context.Fail(
-        "Session is no longer valid. Please sign in again.");
+                        if (!string.Equals(
+                            passwordVersion,
+                            currentPasswordVersion,
+                            StringComparison.Ordinal))
+                        {
+                            context.Fail(
+                                    "Session is no longer valid. Please sign in again.");
 
-    return;
-}
+                            return;
+                        }
 
                         if (user.Role != UserRole.EnterpriseAdmin
-    && string.IsNullOrWhiteSpace(user.ZoneId))
-{
-    context.Fail(
-        "No zone is assigned to this account.");
+                                && string.IsNullOrWhiteSpace(user.ZoneId))
+                        {
+                            context.Fail(
+                                    "No zone is assigned to this account.");
 
-    return;
-}
+                            return;
+                        }
 
-if (user.Role != UserRole.EnterpriseAdmin)
-{
-    var zoneActive = await unitOfWork
-        .GetRepository<Zone>()
-        .Query()
-        .AnyAsync(
-            x => x.Id == user.ZoneId
-                && x.IsActive,
-            context.HttpContext.RequestAborted);
+                        if (user.Role != UserRole.EnterpriseAdmin)
+                        {
+                            var zoneActive = await unitOfWork
+                            .GetRepository<Zone>()
+                            .Query()
+                            .AnyAsync(
+                                x => x.Id == user.ZoneId
+                                && x.IsActive,
+                                context.HttpContext.RequestAborted);
 
-    if (!zoneActive)
-    {
-        context.Fail(
-            "Your assigned zone is inactive.");
+                        if (!zoneActive)
+                        {
+                            context.Fail(
+                                "Your assigned zone is inactive.");
 
-        return;
-    }
-}
+                            return;
+                        }
+                        }
 
                         if (role != AuthClaims.RoleName(user.Role)
                             || zoneId != user.ZoneId)
@@ -196,7 +200,39 @@ if (user.Role != UserRole.EnterpriseAdmin)
                         }
                         context.HttpContext.Items["MustChangePassword"] =
                             user.MustChangePassword;
+
+                        var sessionClaim = context.Principal?
+                                        .FindFirst(AuthClaims.SessionId)?
+                                        .Value;
+
+                        if (!Guid.TryParse(
+                                        sessionClaim,
+                                        out var sessionId))
+                        {
+                            context.Fail("Invalid session.");
+
+                            return;
+                        }
+
+                        var sessionService =
+                            context.HttpContext.RequestServices
+                            .GetRequiredService<ISessionService>();
+
+                        var sessionStatus =
+                            await sessionService.GetStatusAsync(
+                            sessionId,
+                            userId,
+                            context.HttpContext.RequestAborted);
+
+                        if (sessionStatus is null)
+                        {
+                            context.Fail(
+                                "Your session has expired or been revoked.");
+
+                            return;
+                        }
                     }
+
                 };
             });
 

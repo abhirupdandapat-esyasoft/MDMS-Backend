@@ -33,7 +33,18 @@ public sealed class TemporaryPasswordMiddleware
                 && string.Equals(
                     path,
                     "/api/profile/password",
-                    StringComparison.OrdinalIgnoreCase));
+                    StringComparison.OrdinalIgnoreCase))
+            || 
+            (HttpMethods.IsGet(context.Request.Method)
+                && context.Request.Path.Equals(
+                    "/api/auth/session",
+                    StringComparison.OrdinalIgnoreCase))
+            || 
+            (HttpMethods.IsPost(context.Request.Method)
+                &&(context.Request.Path.Equals("/api/auth/session/activity",StringComparison.OrdinalIgnoreCase)
+            ||context.Request.Path.Equals(
+            "/api/auth/logout",
+            StringComparison.OrdinalIgnoreCase)));
 
         if (requiresChange
             && context.User.Identity?.IsAuthenticated == true

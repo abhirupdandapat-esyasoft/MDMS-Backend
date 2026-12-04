@@ -17,7 +17,9 @@ public sealed class JwtTokenService : IJwtTokenService
     }
 
     public (string Token, DateTime ExpiresAt)
-        GenerateToken(User user)
+    GenerateToken(
+        User user,
+        Guid sessionId)
     {
         var now = DateTime.UtcNow;
 
@@ -27,6 +29,10 @@ public sealed class JwtTokenService : IJwtTokenService
         var claims = new List<Claim>
         {
             new(AuthClaims.UserId, user.Id),
+
+            new(
+                AuthClaims.SessionId,
+                sessionId.ToString()),
 
             new(AuthClaims.Name, user.Name),
 

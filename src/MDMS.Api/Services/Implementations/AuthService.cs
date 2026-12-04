@@ -19,15 +19,19 @@ public sealed class AuthService : IAuthService
 
     private readonly IJwtTokenService _jwtTokenService;
 
-    public AuthService(
-        IUnitOfWork unitOfWork,
-        IPasswordHasher<User> passwordHasher,
-        IJwtTokenService jwtTokenService)
-    {
-        _unitOfWork = unitOfWork;
-        _passwordHasher = passwordHasher;
-        _jwtTokenService = jwtTokenService;
-    }
+    private readonly ISessionService _sessionService;
+
+   public AuthService(
+    IUnitOfWork unitOfWork,
+    IPasswordHasher<User> passwordHasher,
+    IJwtTokenService jwtTokenService,
+    ISessionService sessionService)
+{
+    _unitOfWork = unitOfWork;
+    _passwordHasher = passwordHasher;
+    _jwtTokenService = jwtTokenService;
+    _sessionService = sessionService;
+}
 
     public async Task<LoginResponse> LoginAsync(
         LoginRequest request,
@@ -90,8 +94,17 @@ public sealed class AuthService : IAuthService
 }
         var userDto = await MapUserAsync(user, ct);
 
+        var sessionId = Guid.NewGuid();
+
         var (token, expiresAt) =
-            _jwtTokenService.GenerateToken(user);
+            _jwtTokenService.GenerateToken(
+                user,
+                sessionId);
+
+        await _sessionService.CreateAsync(
+            user,
+            sessionId,
+            ct);
 
         return new LoginResponse(
             AccessToken: token,
