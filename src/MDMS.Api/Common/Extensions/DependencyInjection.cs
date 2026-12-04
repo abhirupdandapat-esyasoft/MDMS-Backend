@@ -41,6 +41,10 @@ public static class DependencyInjection
 
         services.AddProblemDetails();
 
+        services.AddScoped<
+            IZoneMapService,
+            ZoneMapService>();
+
         services.AddExceptionHandler<
             GlobalExceptionHandler>();
 
