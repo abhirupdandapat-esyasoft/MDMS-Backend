@@ -310,6 +310,19 @@ public sealed class ZoneManagementService
 
                     zone.UpdatedAt = now;
 
+                    if (!active)
+                    {
+                        await _context.UserSessions
+                        .Where(x =>
+                        x.User.ZoneId == zone.Id
+                        && x.RevokedAt == null)
+                        .ExecuteUpdateAsync(
+                            setters => setters.SetProperty(
+                            x => x.RevokedAt,
+                            (DateTime?)now),
+                            token);
+                    }
+
                     AddAudit(
                         actorId,
                         zone,

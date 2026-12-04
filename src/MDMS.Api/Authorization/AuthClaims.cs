@@ -14,6 +14,8 @@ public static class AuthClaims
 
     public const string ZoneId = "zoneId";
 
+    public const string SessionId = "sid";
+
     public const string EndUser = "user";
 
     public const string ZoneAdmin = "zone";
