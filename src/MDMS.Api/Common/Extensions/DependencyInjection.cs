@@ -76,6 +76,9 @@ public static class DependencyInjection
             IConsumptionService,
             ConsumptionService>();
             
+        services.AddScoped<
+            IDashboardService,
+            DashboardService>();
         return services;
     }
 }
