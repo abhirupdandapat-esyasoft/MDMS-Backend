@@ -12,5 +12,8 @@ public interface IReadService
     string resource,
     IQueryCollection parameters,
     CancellationToken ct = default);
+    Task<byte[]> ExportAuditPdfAsync(
+    IQueryCollection parameters,
+    CancellationToken ct = default);
 }
 

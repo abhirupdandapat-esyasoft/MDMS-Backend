@@ -48,4 +48,19 @@ public sealed class ExportController : ControllerBase
             "text/csv; charset=utf-8",
             $"audit-logs-{DateTime.UtcNow:yyyyMMdd}.csv");
     }
+
+    [HttpGet("audit-logs/pdf")]
+    [Authorize(Policy = AuthPolicies.EnterpriseOnly)]
+    public async Task<IActionResult> ExportAuditPdf(
+        CancellationToken ct)
+    {
+        var data = await _service.ExportAuditPdfAsync(
+            Request.Query,
+            ct);
+
+        return File(
+            data,
+            "application/pdf",
+            $"audit-logs-{DateTime.UtcNow:yyyyMMdd}.pdf");
+    }
 }

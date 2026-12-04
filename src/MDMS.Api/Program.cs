@@ -7,6 +7,7 @@ using MDMS.Api.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using MDMS.Api.Middleware;
+using PdfSharp.Fonts;
 
 
 var emailTestRequested = args.Contains(
@@ -51,6 +52,8 @@ var applicationArgs = args
 
 var builder = WebApplication.CreateBuilder(
     applicationArgs);
+
+GlobalFontSettings.UseWindowsFontsUnderWindows = true;
 
 builder.Services.AddControllers();
 
