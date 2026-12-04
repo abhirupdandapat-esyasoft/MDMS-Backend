@@ -63,6 +63,10 @@ public static class DependencyInjection
         services.AddScoped<
             ICsvImportService,
             CsvImportService>();
+
+        services.AddScoped<
+            IBulkMeterService,
+            BulkMeterService>();
             
         return services;
     }
