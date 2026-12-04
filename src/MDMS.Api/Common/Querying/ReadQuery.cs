@@ -451,4 +451,28 @@ public static class ReadQuery
                 "Collection is too large. Use pagination.");
         }
     }
+
+    public static async Task<List<T>> ExportAsync<T>(
+        IQueryable<T> query,
+        IQueryCollection parameters,
+        CancellationToken ct)
+        where T : class
+    {
+        const int maxExportRows = 10000;
+
+        var (filtered, _) = Prepare(
+            query, parameters);
+
+        var rows = await filtered
+            .Take(maxExportRows + 1)
+            .ToListAsync(ct);
+
+        if (rows.Count > maxExportRows)
+        {
+            throw new RequestValidationException(
+                "Export exceeds 10000 records. Apply more filters.");
+        }
+
+        return rows;
+    }
 }

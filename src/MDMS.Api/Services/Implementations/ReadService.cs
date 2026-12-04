@@ -8,6 +8,8 @@ using MDMS.Api.Enums;
 using MDMS.Api.Models;
 using MDMS.Api.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
+using MDMS.Api.Common.Exports;
 
 namespace MDMS.Api.Services.Implementations;
 
@@ -414,5 +416,103 @@ private IQueryable<CustomerZoneReadDto> CustomerZones()
         settings,
         parameters,
         id);
+}
+
+public async Task<byte[]> ExportCsvAsync(
+    string resource,
+    IQueryCollection parameters,
+    CancellationToken ct = default)
+{
+    var actor = _scope.Actor;
+
+    if (resource == "meters")
+    {
+        if (!actor.IsZoneAdmin &&
+            !actor.IsEnterpriseAdmin)
+        {
+            throw new ForbiddenException(
+                "Administrator access is required.");
+        }
+
+        var rows = await ReadQuery.ExportAsync(
+            Meters(),
+            parameters,
+            ct);
+
+        return CsvExportWriter.Write(
+            [
+                "Meter ID",
+                "Owner ID",
+                "Owner Name",
+                "Zone ID",
+                "Zone Name",
+                "Address",
+                "Status",
+                "Installed Date",
+                "Tariff Category",
+                "Tariff Rate",
+                "Last Reading",
+                "Last Synced UTC"
+            ],
+            rows,
+            x =>
+            [
+                x.Id,
+                x.OwnerId,
+                x.OwnerName,
+                x.ZoneId,
+                x.ZoneName,
+                x.Address,
+                x.Status,
+                x.InstalledDate.ToString(
+                    "yyyy-MM-dd",
+                    CultureInfo.InvariantCulture),
+                x.TariffCategory,
+                x.TariffRate.ToString(
+                    CultureInfo.InvariantCulture),
+                x.LastReading.ToString(
+                    CultureInfo.InvariantCulture),
+                x.LastSynced?.ToString("O")
+            ]);
+    }
+
+    if (resource == "auditLogs")
+    {
+        if (!actor.IsEnterpriseAdmin)
+        {
+            throw new ForbiddenException(
+                "Enterprise administrator access is required.");
+        }
+
+        var rows = await ReadQuery.ExportAsync(
+            AuditLogs(),
+            parameters,
+            ct);
+
+        return CsvExportWriter.Write(
+            [
+                "Log ID",
+                "Timestamp UTC",
+                "User ID",
+                "User Name",
+                "Action",
+                "Resource",
+                "Status"
+            ],
+            rows,
+            x =>
+            [
+                x.Id,
+                x.Timestamp.ToString("O"),
+                x.UserId,
+                x.UserName,
+                x.Action,
+                x.Resource,
+                x.Status
+            ]);
+    }
+
+    throw new NotFoundException(
+        "Unsupported export resource.");
 }
 }

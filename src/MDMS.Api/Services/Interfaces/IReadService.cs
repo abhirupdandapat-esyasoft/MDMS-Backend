@@ -7,4 +7,10 @@ public interface IReadService
         IQueryCollection parameters,
         string? id,
         CancellationToken ct = default);
+
+    Task<byte[]> ExportCsvAsync(
+    string resource,
+    IQueryCollection parameters,
+    CancellationToken ct = default);
 }
+
