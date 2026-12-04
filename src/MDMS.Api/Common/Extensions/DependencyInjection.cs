@@ -71,6 +71,10 @@ public static class DependencyInjection
         services.AddScoped<
             IReportService,
             ReportService>();
+
+        services.AddScoped<
+            IConsumptionService,
+            ConsumptionService>();
             
         return services;
     }
