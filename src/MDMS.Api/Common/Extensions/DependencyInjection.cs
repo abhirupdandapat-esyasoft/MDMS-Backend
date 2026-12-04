@@ -59,6 +59,11 @@ public static class DependencyInjection
         services.AddScoped<
             IProfileSettingsService,
             ProfileSettingsService>();
+
+        services.AddScoped<
+            ICsvImportService,
+            CsvImportService>();
+            
         return services;
     }
 }
