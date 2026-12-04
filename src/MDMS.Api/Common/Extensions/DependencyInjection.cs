@@ -35,9 +35,17 @@ public static class DependencyInjection
             IReadService,
             ReadService>();
 
-            services.AddScoped<
-    IMeterManagementService,
-    MeterManagementService>();
+        services.AddScoped<
+            IMeterManagementService,
+            MeterManagementService>();
+
+        services.AddScoped<
+            INotificationService,
+            NotificationService>();
+
+        services.AddScoped<
+            IAlertService,
+            AlertService>();
 
         services.AddProblemDetails();
 
