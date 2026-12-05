@@ -47,6 +47,10 @@ public static class DependencyInjection
             IAlertService,
             AlertService>();
 
+        services.AddScoped<
+            IUserPreferenceService,
+            UserPreferenceService>();
+
         services.AddProblemDetails();
 
         services.AddScoped<
