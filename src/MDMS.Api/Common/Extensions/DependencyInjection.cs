@@ -95,6 +95,10 @@ public static class DependencyInjection
         services.AddScoped<
             IDashboardService,
             DashboardService>();
+
+        services.AddScoped<
+            IHeatmapService,
+            HeatmapService>();
         return services;
     }
 }
