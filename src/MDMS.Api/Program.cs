@@ -114,6 +114,9 @@ builder.Services.AddApplicationServices();
 builder.Services.AddMdmsEmail(
     builder.Configuration);
 
+builder.Services.AddMdmsSms(
+    builder.Configuration);
+
 builder.Services.AddPasswordRecovery();
 
 builder.Services.AddMdmsAuthentication(

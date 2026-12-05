@@ -14,12 +14,20 @@ public sealed class AlertService
     private readonly ApplicationDbContext _context;
     private readonly ReadAccessScope _scope;
 
+    private readonly ISmsService _smsService;
+
+private readonly ILogger<AlertService> _logger;
+
     public AlertService(
         ApplicationDbContext context,
-        ReadAccessScope scope)
+        ReadAccessScope scope,
+        ISmsService smsService,
+        ILogger<AlertService> logger)
     {
         _context = context;
         _scope = scope;
+        _smsService = smsService;
+        _logger = logger;
     }
 
     public async Task ResolveAsync(
@@ -82,9 +90,8 @@ public sealed class AlertService
             return;
         }
 
-        _context.Notifications.Add(
-            new Notification
-            {
+        var notification = new Notification
+        {
                 UserId = actor.UserId,
 
                 Title = "Alert resolved",
@@ -102,7 +109,9 @@ public sealed class AlertService
                 IsRead = false,
 
                 CreatedAt = now
-            });
+            };
+
+        _context.Notifications.Add(notification);
 
         _context.AuditLogs.Add(
             new AuditLog
@@ -128,5 +137,20 @@ public sealed class AlertService
         await _context.SaveChangesAsync(ct);
 
         await transaction.CommitAsync(ct);
+
+        try
+        {
+            await _smsService.SendAsync(
+                notification.UserId,
+                notification.Id,
+                CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                "SMS notification {NotificationId} failed: {ErrorType}",
+                notification.Id,
+                ex.GetType().Name);
+        }
     }
 }
