@@ -24,7 +24,7 @@ public sealed class PasswordResetWorker : BackgroundService
         CancellationToken stoppingToken)
     {
         await foreach (
-            var email in _queue.ReadAllAsync(stoppingToken))
+            var request in _queue.ReadAllAsync(stoppingToken))
         {
             try
             {
@@ -35,7 +35,8 @@ public sealed class PasswordResetWorker : BackgroundService
                     .GetRequiredService<IPasswordResetService>();
 
                 await service.SendResetLinkAsync(
-                    email,
+                    request.Email,
+                    request.UseRazorPages,
                     stoppingToken);
             }
             catch (OperationCanceledException)

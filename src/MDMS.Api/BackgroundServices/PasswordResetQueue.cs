@@ -2,10 +2,12 @@ using System.Threading.Channels;
 
 namespace MDMS.Api.BackgroundServices;
 
+public sealed record PasswordResetJob(string Email, bool UseRazorPages);
+
 public sealed class PasswordResetQueue
 {
-    private readonly Channel<string> _channel =
-        Channel.CreateBounded<string>(
+    private readonly Channel<PasswordResetJob> _channel =
+        Channel.CreateBounded<PasswordResetJob>(
             new BoundedChannelOptions(100)
             {
                 SingleReader = true,
@@ -13,12 +15,12 @@ public sealed class PasswordResetQueue
                 FullMode = BoundedChannelFullMode.Wait
             });
 
-    public bool TryEnqueue(string email)
+    public bool TryEnqueue(string email, bool useRazorPages)
     {
-        return _channel.Writer.TryWrite(email);
+        return _channel.Writer.TryWrite(new PasswordResetJob(email, useRazorPages));
     }
 
-    public IAsyncEnumerable<string> ReadAllAsync(
+    public IAsyncEnumerable<PasswordResetJob> ReadAllAsync(
         CancellationToken ct)
     {
         return _channel.Reader.ReadAllAsync(ct);
