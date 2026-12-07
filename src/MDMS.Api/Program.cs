@@ -9,6 +9,20 @@ using Microsoft.OpenApi;
 using MDMS.Api.Middleware;
 using PdfSharp.Fonts;
 
+var razorpayTestRequested = args.Contains(
+    "--test-razorpay",
+    StringComparer.OrdinalIgnoreCase);
+
+if (razorpayTestRequested)
+{
+    if (args.Length != 1)
+    {
+        throw new InvalidOperationException(
+            "Run --test-razorpay as a separate command.");
+    }
+
+    args = Array.Empty<string>();
+}
 
 var emailTestRequested = args.Contains(
     "--test-email",
@@ -117,6 +131,9 @@ builder.Services.AddMdmsEmail(
 builder.Services.AddMdmsSms(
     builder.Configuration);
 
+builder.Services.AddMdmsRazorpay(
+    builder.Configuration);
+
 builder.Services.AddPasswordRecovery();
 
 builder.Services.AddMdmsAuthentication(
@@ -137,6 +154,26 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+if (razorpayTestRequested)
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException(
+            "Razorpay verification requires Development.");
+    }
+
+    await using var scope =
+        app.Services.CreateAsyncScope();
+
+    var success =
+        await RazorpayVerifier.RunAsync(
+            scope.ServiceProvider);
+
+    Environment.ExitCode = success ? 0 : 1;
+
+    return;
+}
 
 if (emailTestRequested)
 {
