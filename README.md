@@ -121,6 +121,7 @@ Passwords are hashed. JWT authentication and server-side authorization protect a
 
 Phase 2 uses synthetic historical readings. Live meter ingestion, payment processing, automatic bill calculation and automatic alert generation are outside the current scope.
 
-## Frontend Repository
+## Frontend Repositories
 
-(https://github.com/nikitabhatia-esyasoft/MDMS.git)
+.Net Razorpages- (https://github.com/nikitabhatia-esyasoft/MDMS-Frontend.git)
+React- (https://github.com/nikitabhatia-esyasoft/MDMS.git)
