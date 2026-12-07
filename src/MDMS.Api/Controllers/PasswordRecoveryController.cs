@@ -32,7 +32,8 @@ public sealed class PasswordRecoveryController : ControllerBase
         [FromBody] ForgotPasswordRequest request)
     {
         var queued = _queue.TryEnqueue(
-            request.Email.Trim().ToLowerInvariant());
+            request.Email.Trim().ToLowerInvariant(),
+            request.UseRazorPages);
 
         if (!queued)
         {

@@ -39,6 +39,7 @@ public sealed class PasswordResetService : IPasswordResetService
 
     public async Task SendResetLinkAsync(
         string email,
+        bool useRazorPages,
         CancellationToken ct = default)
     {
         email = email.Trim().ToLowerInvariant();
@@ -96,9 +97,9 @@ public sealed class PasswordResetService : IPasswordResetService
 
             var rawToken = ResetTokenGenerator.Generate();
 
-            var frontendBaseUrl =
-                _configuration["Frontend:BaseUrl"]
-                ?? "http://localhost:5173";
+            var frontendBaseUrl = useRazorPages
+                ? _configuration["Frontend:RazorPagesBaseUrl"] ?? "http://localhost:5102"
+                : _configuration["Frontend:BaseUrl"] ?? "http://localhost:5173";
 
             var message =
                 EmailTemplates.CreatePasswordResetEmail(

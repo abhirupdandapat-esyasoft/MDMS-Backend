@@ -6,6 +6,7 @@ public interface IPasswordResetService
 {
     Task SendResetLinkAsync(
         string email,
+        bool useRazorPages,
         CancellationToken ct = default);
 
     Task ResetPasswordAsync(
