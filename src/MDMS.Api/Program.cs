@@ -196,6 +196,14 @@ builder.Services.AddMdmsSms(
 builder.Services.AddMdmsRazorpay(
     builder.Configuration);
 
+builder.Services.AddScoped<
+    IRazorpayGateway,
+    RazorpayGateway>();
+
+builder.Services.AddScoped<
+    IPaymentService,
+    PaymentService>();
+    
 builder.Services.AddPasswordRecovery();
 
 builder.Services.AddMdmsAuthentication(
