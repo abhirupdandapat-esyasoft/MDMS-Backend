@@ -7,6 +7,7 @@ using MDMS.Api.DTOs.Payments;
 using MDMS.Api.Enums;
 using MDMS.Api.Models;
 using MDMS.Api.Services.Interfaces;
+using MDMS.Api.Common.Billing;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -132,8 +133,7 @@ public sealed class PaymentService
 
         var amount = bill.Amount;
 
-        var today = DateOnly.FromDateTime(
-            DateTime.UtcNow.AddHours(5.5));
+        var today = BillingPeriod.Today();
 
         if (bill.Status == BillStatus.Pending
             && bill.DueDate < today)
@@ -252,14 +252,21 @@ public sealed class PaymentService
 
             Receipt = receipt,
 
+            IdempotencyKey = internalId,
+
             Amount = amount,
+
+            AmountInPaise = amountInPaise,
 
             Currency = "INR",
 
-            AmountInPaise = amountInPaise,
             Status = PaymentOrderStatus.Created,
 
-            CreatedAt = DateTime.UtcNow
+            IsTestMode = true,
+
+            CreatedAt = DateTime.UtcNow,
+
+            UpdatedAt = DateTime.UtcNow
         };
 
         _db.PaymentOrders.Add(order);
