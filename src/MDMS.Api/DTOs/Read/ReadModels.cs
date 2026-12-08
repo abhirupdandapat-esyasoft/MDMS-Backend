@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace MDMS.Api.DTOs.Read;
 
 public sealed class UserReadDto
@@ -53,6 +55,14 @@ public sealed class BillDayReadDto
     public decimal Consumption { get; init; }
     public decimal Cost { get; init; }
     public string Notes { get; init; } = "";
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? EnergyCharge { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? FixedCharge { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? TaxAmount { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? LateFee { get; set; }
 }
 
 public sealed class AlertReadDto
