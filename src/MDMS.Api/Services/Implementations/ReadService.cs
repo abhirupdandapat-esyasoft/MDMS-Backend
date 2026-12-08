@@ -220,7 +220,11 @@ private IQueryable<CustomerZoneReadDto> CustomerZones()
                 Reading = x.Reading,
                 Consumption = x.ConsumptionKwh,
                 Cost = x.Cost,
-                Notes = x.Notes
+                Notes = x.Notes,
+                EnergyCharge = x.EnergyCharge,
+                FixedCharge = x.FixedCharge,
+                TaxAmount = x.TaxAmount,
+                LateFee = x.LateFee,
             });
     }
 
