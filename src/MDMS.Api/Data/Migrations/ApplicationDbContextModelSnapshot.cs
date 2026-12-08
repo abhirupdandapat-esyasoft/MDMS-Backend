@@ -29,7 +29,19 @@ namespace MDMS.Api.Data.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<DateTime?>("AcknowledgedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("AcknowledgedById")
+                        .HasColumnType("character varying(64)");
+
                     b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsAutomaticallyGenerated")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("LastDetectedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Message")
@@ -39,8 +51,23 @@ namespace MDMS.Api.Data.Migrations
                     b.Property<string>("MeterId")
                         .HasColumnType("character varying(64)");
 
+                    b.Property<decimal?>("ObservedValue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<string>("ResolutionNote")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
                     b.Property<DateTime?>("ResolvedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ResolvedById")
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("RuleKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("Severity")
                         .IsRequired()
@@ -51,6 +78,10 @@ namespace MDMS.Api.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
+
+                    b.Property<decimal?>("ThresholdValue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -68,9 +99,17 @@ namespace MDMS.Api.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("MeterId");
+                    b.HasIndex("AcknowledgedById");
+
+                    b.HasIndex("ResolvedById");
+
+                    b.HasIndex("MeterId", "RuleKey")
+                        .IsUnique()
+                        .HasFilter("\"MeterId\" IS NOT NULL AND \"RuleKey\" IS NOT NULL AND \"Status\" IN ('Open', 'Acknowledged')");
 
                     b.HasIndex("ZoneId", "Severity", "Status");
+
+                    b.HasIndex("ZoneId", "Status", "Severity");
 
                     b.ToTable("alerts", (string)null);
                 });
@@ -158,6 +197,29 @@ namespace MDMS.Api.Data.Migrations
                     b.Property<DateOnly>("DueDate")
                         .HasColumnType("date");
 
+                    b.Property<decimal?>("EnergyCharge")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal?>("FixedCharge")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime?>("GeneratedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("GeneratedById")
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<decimal>("LateFee")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m);
+
+                    b.Property<DateTime?>("LateFeeAppliedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("MeterId")
                         .IsRequired()
                         .HasColumnType("character varying(64)");
@@ -171,10 +233,42 @@ namespace MDMS.Api.Data.Migrations
                     b.Property<DateOnly>("PeriodStart")
                         .HasColumnType("date");
 
+                    b.Property<decimal?>("Slab1Charge")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal?>("Slab1Units")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<decimal?>("Slab2Charge")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal?>("Slab2Units")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<decimal?>("Slab3Charge")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal?>("Slab3Units")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<string>("TariffVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<decimal?>("TaxAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<string>("UserId")
                         .IsRequired()
@@ -189,7 +283,12 @@ namespace MDMS.Api.Data.Migrations
                     b.HasIndex("BillNumber")
                         .IsUnique();
 
-                    b.HasIndex("MeterId");
+                    b.HasIndex("GeneratedById");
+
+                    b.HasIndex("MeterId", "PeriodStart")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "DueDate");
 
                     b.HasIndex("UserId", "PeriodStart");
 
@@ -200,6 +299,10 @@ namespace MDMS.Api.Data.Migrations
                             t.HasCheckConstraint("ck_bills_amount", "\"Amount\" >= 0");
 
                             t.HasCheckConstraint("ck_bills_period", "\"PeriodEnd\" >= \"PeriodStart\"");
+
+                            t.HasCheckConstraint("ck_bills_phase3_charges", "\"LateFee\" >= 0 AND\r\n(\"EnergyCharge\" IS NULL OR \"EnergyCharge\" >= 0) AND\r\n(\"FixedCharge\" IS NULL OR \"FixedCharge\" >= 0) AND\r\n(\"TaxAmount\" IS NULL OR \"TaxAmount\" >= 0)");
+
+                            t.HasCheckConstraint("ck_bills_phase3_total", "\"TariffVersion\" IS NULL OR\r\n(\r\n    \"EnergyCharge\" IS NOT NULL AND\r\n    \"FixedCharge\" IS NOT NULL AND\r\n    \"TaxAmount\" IS NOT NULL AND\r\n    \"Amount\" =\r\n        \"EnergyCharge\" +\r\n        \"FixedCharge\" +\r\n        \"TaxAmount\" +\r\n        \"LateFee\"\r\n)");
                         });
                 });
 
@@ -226,6 +329,18 @@ namespace MDMS.Api.Data.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
+                    b.Property<decimal?>("EnergyCharge")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal?>("FixedCharge")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal?>("LateFee")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<string>("Notes")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -235,12 +350,69 @@ namespace MDMS.Api.Data.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("numeric(18,4)");
 
+                    b.Property<decimal?>("TaxAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BillId", "Date")
                         .IsUnique();
 
-                    b.ToTable("bill_days", (string)null);
+                    b.ToTable("bill_days", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_bill_days_phase3_total", "(\r\n    \"EnergyCharge\" IS NULL AND\r\n    \"FixedCharge\" IS NULL AND\r\n    \"TaxAmount\" IS NULL AND\r\n    \"LateFee\" IS NULL\r\n)\r\nOR\r\n(\r\n    \"EnergyCharge\" IS NOT NULL AND\r\n    \"FixedCharge\" IS NOT NULL AND\r\n    \"TaxAmount\" IS NOT NULL AND\r\n    \"LateFee\" IS NOT NULL AND\r\n    \"Cost\" =\r\n        \"EnergyCharge\" +\r\n        \"FixedCharge\" +\r\n        \"TaxAmount\" +\r\n        \"LateFee\"\r\n)");
+                        });
+                });
+
+            modelBuilder.Entity("MDMS.Api.Models.CustomerBudget", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ExceededNotifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly>("MonthStart")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("MonthlyLimit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("WarningNotifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("WarningPercentage")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "MonthStart")
+                        .IsUnique();
+
+                    b.ToTable("customer_budgets", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_customer_budgets_limit", "\"MonthlyLimit\" > 0");
+
+                            t.HasCheckConstraint("ck_customer_budgets_month", "EXTRACT(DAY FROM \"MonthStart\") = 1");
+
+                            t.HasCheckConstraint("ck_customer_budgets_warning", "\"WarningPercentage\" BETWEEN 1 AND 100");
+                        });
                 });
 
             modelBuilder.Entity("MDMS.Api.Models.EnterpriseSettings", b =>
@@ -541,6 +713,342 @@ namespace MDMS.Api.Data.Migrations
                     b.ToTable("password_reset_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("MDMS.Api.Models.Payment", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<long>("AmountInPaise")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("BillId")
+                        .IsRequired()
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("CapturedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("FailureCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<bool>("IsTestMode")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("PaymentOrderId")
+                        .IsRequired()
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("RazorpayPaymentId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ReceiptNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("SettlesBill")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("SignatureVerified")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("VerifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BillId")
+                        .IsUnique()
+                        .HasFilter("\"SettlesBill\" = TRUE");
+
+                    b.HasIndex("RazorpayPaymentId")
+                        .IsUnique();
+
+                    b.HasIndex("ReceiptNumber")
+                        .IsUnique();
+
+                    b.HasIndex("PaymentOrderId", "BillId");
+
+                    b.HasIndex("Status", "CreatedAt");
+
+                    b.ToTable("payments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_payments_amount", "\"Amount\" > 0 AND\r\n\"AmountInPaise\" > 0 AND\r\n\"AmountInPaise\" = \"Amount\" * 100");
+
+                            t.HasCheckConstraint("ck_payments_currency", "\"Currency\" = 'INR'");
+
+                            t.HasCheckConstraint("ck_payments_settlement", "\"SettlesBill\" = FALSE OR\r\n(\r\n    \"Status\" IN ('Captured', 'Refunded') AND\r\n    \"SignatureVerified\" = TRUE AND\r\n    \"CapturedAt\" IS NOT NULL AND\r\n    \"VerifiedAt\" IS NOT NULL\r\n)");
+
+                            t.HasCheckConstraint("ck_payments_test_mode", "\"IsTestMode\" = TRUE");
+                        });
+                });
+
+            modelBuilder.Entity("MDMS.Api.Models.PaymentOrder", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<long>("AmountInPaise")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("BillId")
+                        .IsRequired()
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("IsTestMode")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("RazorpayOrderId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Receipt")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("RequestedById")
+                        .IsRequired()
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BillId")
+                        .IsUnique()
+                        .HasFilter("\"Status\" IN ('Creating', 'Created', 'Attempted', 'RequiresReconciliation')");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique();
+
+                    b.HasIndex("RazorpayOrderId")
+                        .IsUnique();
+
+                    b.HasIndex("Receipt")
+                        .IsUnique();
+
+                    b.HasIndex("RequestedById");
+
+                    b.HasIndex("BillId", "Status");
+
+                    b.ToTable("payment_orders", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_payment_orders_amount", "\"Amount\" > 0 AND\r\n\"AmountInPaise\" > 0 AND\r\n\"AmountInPaise\" = \"Amount\" * 100");
+
+                            t.HasCheckConstraint("ck_payment_orders_currency", "\"Currency\" = 'INR'");
+
+                            t.HasCheckConstraint("ck_payment_orders_test_mode", "\"IsTestMode\" = TRUE");
+                        });
+                });
+
+            modelBuilder.Entity("MDMS.Api.Models.PaymentWebhookEvent", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("PayloadHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ProcessingAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ProviderEventId")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("RazorpayOrderId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("RazorpayPaymentId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProviderEventId")
+                        .IsUnique();
+
+                    b.HasIndex("RazorpayOrderId");
+
+                    b.HasIndex("RazorpayPaymentId");
+
+                    b.HasIndex("Status", "ReceivedAt");
+
+                    b.ToTable("payment_webhook_events", (string)null);
+                });
+
+            modelBuilder.Entity("MDMS.Api.Models.RolePermission", b =>
+                {
+                    b.Property<string>("Role")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("PermissionKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("IsAllowed")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Role", "PermissionKey");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("role_permissions", (string)null);
+                });
+
+            modelBuilder.Entity("MDMS.Api.Models.ScheduledJobExecution", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("ExecutionKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("JobName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime?>("LeaseExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ProcessedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("WorkerId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobName", "ExecutionKey")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "LeaseExpiresAt");
+
+                    b.ToTable("scheduled_job_executions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_scheduled_jobs_counts", "\"AttemptCount\" > 0 AND\r\n\"ProcessedCount\" >= 0");
+                        });
+                });
+
             modelBuilder.Entity("MDMS.Api.Models.User", b =>
                 {
                     b.Property<string>("Id")
@@ -790,9 +1298,19 @@ namespace MDMS.Api.Data.Migrations
 
             modelBuilder.Entity("MDMS.Api.Models.Alert", b =>
                 {
+                    b.HasOne("MDMS.Api.Models.User", "AcknowledgedBy")
+                        .WithMany()
+                        .HasForeignKey("AcknowledgedById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("MDMS.Api.Models.Meter", "Meter")
                         .WithMany()
                         .HasForeignKey("MeterId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MDMS.Api.Models.User", "ResolvedBy")
+                        .WithMany()
+                        .HasForeignKey("ResolvedById")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("MDMS.Api.Models.Zone", "Zone")
@@ -801,7 +1319,11 @@ namespace MDMS.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.Navigation("AcknowledgedBy");
+
                     b.Navigation("Meter");
+
+                    b.Navigation("ResolvedBy");
 
                     b.Navigation("Zone");
                 });
@@ -825,6 +1347,11 @@ namespace MDMS.Api.Data.Migrations
 
             modelBuilder.Entity("MDMS.Api.Models.Bill", b =>
                 {
+                    b.HasOne("MDMS.Api.Models.User", "GeneratedBy")
+                        .WithMany()
+                        .HasForeignKey("GeneratedById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("MDMS.Api.Models.Meter", "Meter")
                         .WithMany("Bills")
                         .HasForeignKey("MeterId")
@@ -843,6 +1370,8 @@ namespace MDMS.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.Navigation("GeneratedBy");
+
                     b.Navigation("Meter");
 
                     b.Navigation("User");
@@ -859,6 +1388,17 @@ namespace MDMS.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Bill");
+                });
+
+            modelBuilder.Entity("MDMS.Api.Models.CustomerBudget", b =>
+                {
+                    b.HasOne("MDMS.Api.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("MDMS.Api.Models.Meter", b =>
@@ -937,6 +1477,55 @@ namespace MDMS.Api.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("MDMS.Api.Models.Payment", b =>
+                {
+                    b.HasOne("MDMS.Api.Models.Bill", "Bill")
+                        .WithMany()
+                        .HasForeignKey("BillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MDMS.Api.Models.PaymentOrder", "PaymentOrder")
+                        .WithMany("Payments")
+                        .HasForeignKey("PaymentOrderId", "BillId")
+                        .HasPrincipalKey("Id", "BillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bill");
+
+                    b.Navigation("PaymentOrder");
+                });
+
+            modelBuilder.Entity("MDMS.Api.Models.PaymentOrder", b =>
+                {
+                    b.HasOne("MDMS.Api.Models.Bill", "Bill")
+                        .WithMany("PaymentOrders")
+                        .HasForeignKey("BillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MDMS.Api.Models.User", "RequestedBy")
+                        .WithMany()
+                        .HasForeignKey("RequestedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bill");
+
+                    b.Navigation("RequestedBy");
+                });
+
+            modelBuilder.Entity("MDMS.Api.Models.RolePermission", b =>
+                {
+                    b.HasOne("MDMS.Api.Models.User", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("UpdatedBy");
+                });
+
             modelBuilder.Entity("MDMS.Api.Models.User", b =>
                 {
                     b.HasOne("MDMS.Api.Models.Zone", "Zone")
@@ -1011,6 +1600,8 @@ namespace MDMS.Api.Data.Migrations
             modelBuilder.Entity("MDMS.Api.Models.Bill", b =>
                 {
                     b.Navigation("BillDays");
+
+                    b.Navigation("PaymentOrders");
                 });
 
             modelBuilder.Entity("MDMS.Api.Models.Meter", b =>
@@ -1018,6 +1609,11 @@ namespace MDMS.Api.Data.Migrations
                     b.Navigation("Bills");
 
                     b.Navigation("Readings");
+                });
+
+            modelBuilder.Entity("MDMS.Api.Models.PaymentOrder", b =>
+                {
+                    b.Navigation("Payments");
                 });
 
             modelBuilder.Entity("MDMS.Api.Models.User", b =>

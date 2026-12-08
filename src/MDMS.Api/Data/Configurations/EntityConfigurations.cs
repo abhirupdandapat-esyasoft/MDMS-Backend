@@ -159,7 +159,9 @@ public class MeterReadingConfiguration
     }
 }
 
-public class BillConfiguration : IEntityTypeConfiguration<Bill>
+
+public class BillConfiguration
+    : IEntityTypeConfiguration<Bill>
 {
     public void Configure(EntityTypeBuilder<Bill> builder)
     {
@@ -172,34 +174,84 @@ public class BillConfiguration : IEntityTypeConfiguration<Bill>
             table.HasCheckConstraint(
                 "ck_bills_period",
                 "\"PeriodEnd\" >= \"PeriodStart\"");
+
+            table.HasCheckConstraint(
+                "ck_bills_phase3_charges",
+                """
+                "LateFee" >= 0 AND
+                ("EnergyCharge" IS NULL OR "EnergyCharge" >= 0) AND
+                ("FixedCharge" IS NULL OR "FixedCharge" >= 0) AND
+                ("TaxAmount" IS NULL OR "TaxAmount" >= 0)
+                """);
+
+            table.HasCheckConstraint(
+                "ck_bills_phase3_total",
+                """
+                "TariffVersion" IS NULL OR
+                (
+                    "EnergyCharge" IS NOT NULL AND
+                    "FixedCharge" IS NOT NULL AND
+                    "TaxAmount" IS NOT NULL AND
+                    "Amount" =
+                        "EnergyCharge" +
+                        "FixedCharge" +
+                        "TaxAmount" +
+                        "LateFee"
+                )
+                """);
         });
 
         builder.HasKey(x => x.Id);
 
-        builder.Property(x => x.Id).HasMaxLength(64);
-
-        builder.HasOne(x => x.Zone)
-            .WithMany()
-            .HasForeignKey(x => x.ZoneId)
-            .OnDelete(DeleteBehavior.Restrict);
-
-        builder.HasIndex(x => new
-        {
-            x.ZoneId,
-            x.PeriodStart
-        });
+        builder.Property(x => x.Id)
+            .HasMaxLength(64);
 
         builder.Property(x => x.BillNumber)
             .HasMaxLength(100)
             .IsRequired();
 
-        builder.HasIndex(x => x.BillNumber).IsUnique();
+        builder.HasIndex(x => x.BillNumber)
+            .IsUnique();
 
         builder.Property(x => x.Amount)
             .HasPrecision(18, 2);
 
         builder.Property(x => x.ConsumptionKwh)
             .HasPrecision(18, 4);
+
+        builder.Property(x => x.EnergyCharge)
+            .HasPrecision(18, 2);
+
+        builder.Property(x => x.FixedCharge)
+            .HasPrecision(18, 2);
+
+        builder.Property(x => x.TaxAmount)
+            .HasPrecision(18, 2);
+
+        builder.Property(x => x.LateFee)
+            .HasPrecision(18, 2)
+            .HasDefaultValue(0m);
+
+        builder.Property(x => x.Slab1Units)
+            .HasPrecision(18, 4);
+
+        builder.Property(x => x.Slab2Units)
+            .HasPrecision(18, 4);
+
+        builder.Property(x => x.Slab3Units)
+            .HasPrecision(18, 4);
+
+        builder.Property(x => x.Slab1Charge)
+            .HasPrecision(18, 2);
+
+        builder.Property(x => x.Slab2Charge)
+            .HasPrecision(18, 2);
+
+        builder.Property(x => x.Slab3Charge)
+            .HasPrecision(18, 2);
+
+        builder.Property(x => x.TariffVersion)
+            .HasMaxLength(50);
 
         builder.Property(x => x.Status)
             .HasConversion<string>()
@@ -215,16 +267,75 @@ public class BillConfiguration : IEntityTypeConfiguration<Bill>
             .HasForeignKey(x => x.MeterId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(x => new { x.UserId, x.PeriodStart });
+        builder.HasOne(x => x.Zone)
+            .WithMany()
+            .HasForeignKey(x => x.ZoneId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.GeneratedBy)
+            .WithMany()
+            .HasForeignKey(x => x.GeneratedById)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasIndex(x => new
+        {
+            x.ZoneId,
+            x.PeriodStart
+        });
+
+        builder.HasIndex(x => new
+        {
+            x.UserId,
+            x.PeriodStart
+        });
+
+        builder.HasIndex(x => new
+        {
+            x.MeterId,
+            x.PeriodStart
+        }).IsUnique();
+
+        builder.HasIndex(x => new
+        {
+            x.Status,
+            x.DueDate
+        });
     }
 }
+
+
 
 public class BillDayConfiguration
     : IEntityTypeConfiguration<BillDay>
 {
-    public void Configure(EntityTypeBuilder<BillDay> builder)
+    public void Configure(
+        EntityTypeBuilder<BillDay> builder)
     {
-        builder.ToTable("bill_days");
+        builder.ToTable("bill_days", table =>
+        {
+            table.HasCheckConstraint(
+                "ck_bill_days_phase3_total",
+                """
+                (
+                    "EnergyCharge" IS NULL AND
+                    "FixedCharge" IS NULL AND
+                    "TaxAmount" IS NULL AND
+                    "LateFee" IS NULL
+                )
+                OR
+                (
+                    "EnergyCharge" IS NOT NULL AND
+                    "FixedCharge" IS NOT NULL AND
+                    "TaxAmount" IS NOT NULL AND
+                    "LateFee" IS NOT NULL AND
+                    "Cost" =
+                        "EnergyCharge" +
+                        "FixedCharge" +
+                        "TaxAmount" +
+                        "LateFee"
+                )
+                """);
+        });
 
         builder.HasKey(x => x.Id);
 
@@ -237,11 +348,26 @@ public class BillDayConfiguration
         builder.Property(x => x.Reading)
             .HasPrecision(18, 4);
 
+        builder.Property(x => x.EnergyCharge)
+            .HasPrecision(18, 2);
+
+        builder.Property(x => x.FixedCharge)
+            .HasPrecision(18, 2);
+
+        builder.Property(x => x.TaxAmount)
+            .HasPrecision(18, 2);
+
+        builder.Property(x => x.LateFee)
+            .HasPrecision(18, 2);
+
         builder.Property(x => x.Notes)
             .HasMaxLength(500);
 
-        builder.HasIndex(x => new { x.BillId, x.Date })
-            .IsUnique();
+        builder.HasIndex(x => new
+        {
+            x.BillId,
+            x.Date
+        }).IsUnique();
 
         builder.HasOne(x => x.Bill)
             .WithMany(x => x.BillDays)
@@ -249,6 +375,7 @@ public class BillDayConfiguration
             .OnDelete(DeleteBehavior.Cascade);
     }
 }
+
 
 public class AlertConfiguration : IEntityTypeConfiguration<Alert>
 {
@@ -289,6 +416,45 @@ public class AlertConfiguration : IEntityTypeConfiguration<Alert>
             x.ZoneId,
             x.Severity,
             x.Status
+        });
+        builder.Property(x => x.RuleKey)
+            .HasMaxLength(100);
+
+        builder.Property(x => x.ObservedValue)
+            .HasPrecision(18, 4);
+
+        builder.Property(x => x.ThresholdValue)
+            .HasPrecision(18, 4);
+
+        builder.Property(x => x.ResolutionNote)
+            .HasMaxLength(2000);
+
+        builder.HasOne(x => x.AcknowledgedBy)
+            .WithMany()
+            .HasForeignKey(x => x.AcknowledgedById)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.ResolvedBy)
+            .WithMany()
+            .HasForeignKey(x => x.ResolvedById)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasIndex(x => new
+        {
+            x.MeterId,
+            x.RuleKey
+        })
+        .IsUnique()
+        .HasFilter(
+            "\"MeterId\" IS NOT NULL AND " +
+            "\"RuleKey\" IS NOT NULL AND " +
+            "\"Status\" IN ('Open', 'Acknowledged')");
+
+        builder.HasIndex(x => new
+        {
+            x.ZoneId,
+            x.Status,
+            x.Severity
         });
     }
 }
