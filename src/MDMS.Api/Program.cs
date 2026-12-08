@@ -26,6 +26,26 @@ if (razorpayTestRequested)
     args = Array.Empty<string>();
 }
 
+string? billingMonth = null;
+
+if (args.Contains(
+    "--generate-bills",
+    StringComparer.OrdinalIgnoreCase))
+{
+    if (args.Length != 2 ||
+        !args[0].Equals(
+            "--generate-bills",
+            StringComparison.OrdinalIgnoreCase))
+    {
+        throw new InvalidOperationException(
+            "Usage: --generate-bills YYYY-MM");
+    }
+
+    billingMonth = args[1];
+
+    args = Array.Empty<string>();
+}
+
 var emailTestRequested = args.Contains(
     "--test-email",
     StringComparer.OrdinalIgnoreCase);
@@ -131,6 +151,10 @@ builder.Services.AddSingleton<
     ITariffService,
     TariffService>();
 
+builder.Services.AddScoped<
+    IBillGenerationService,
+    BillGenerationService>();
+
 builder.Services.AddMdmsEmail(
     builder.Configuration);
 
@@ -160,6 +184,22 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+if (billingMonth is not null)
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException(
+            "Manual bill generation command requires Development.");
+    }
+
+    Environment.ExitCode =
+        await BillGenerationCommand.RunAsync(
+            app.Services,
+            billingMonth);
+
+    return;
+}
 
 if (razorpayTestRequested)
 {
