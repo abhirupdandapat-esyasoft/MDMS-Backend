@@ -10,6 +10,8 @@ using MDMS.Api.Middleware;
 using PdfSharp.Fonts;
 using MDMS.Api.Services.Interfaces;
 using MDMS.Api.Services.Implementations;
+using MDMS.Api.BackgroundServices;
+using MDMS.Api.Configuration;
 
 var razorpayTestRequested = args.Contains(
     "--test-razorpay",
@@ -154,6 +156,36 @@ builder.Services.AddSingleton<
 builder.Services.AddScoped<
     IBillGenerationService,
     BillGenerationService>();
+
+builder.Services
+    .AddOptions<BillingAutomationOptions>()
+    .Bind(
+        builder.Configuration.GetSection(
+            BillingAutomationOptions.SectionName))
+    .Validate(
+        x => x.PollIntervalSeconds >= 10
+            && x.PollIntervalSeconds <= 3600,
+        "Invalid billing poll interval.")
+    .Validate(
+        x => x.ReminderDaysBeforeDue >= 0
+            && x.ReminderDaysBeforeDue <= 30,
+        "Invalid payment reminder interval.")
+    .Validate(
+        x => x.RetryIntervalMinutes >= 1
+            && x.RetryIntervalMinutes <= 1440,
+        "Invalid billing retry interval.")
+    .Validate(
+        x => x.CatchUpMonths >= 1
+            && x.CatchUpMonths <= 12,
+        "Invalid billing catch-up interval.")
+    .ValidateOnStart();
+
+builder.Services.AddScoped<
+    IBillingAutomationService,
+    BillingAutomationService>();
+
+builder.Services.AddHostedService<
+    BillingBackgroundWorker>();
 
 builder.Services.AddMdmsEmail(
     builder.Configuration);
