@@ -30,7 +30,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<Notification> Notifications
         => Set<Notification>();
 
-    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<AuditLog> AuditLogs
+        => Set<AuditLog>();
 
     public DbSet<PasswordResetToken> PasswordResetTokens
         => Set<PasswordResetToken>();
@@ -50,11 +51,30 @@ public class ApplicationDbContext : DbContext
     public DbSet<UserSession> UserSessions
         => Set<UserSession>();
 
-    public DbSet<NotificationDeliveryLog> NotificationDeliveryLogs
+    public DbSet<NotificationDeliveryLog>
+        NotificationDeliveryLogs
         => Set<NotificationDeliveryLog>();
 
+    public DbSet<PaymentOrder> PaymentOrders
+        => Set<PaymentOrder>();
+
+    public DbSet<Payment> Payments
+        => Set<Payment>();
+
+    public DbSet<PaymentWebhookEvent> PaymentWebhookEvents
+        => Set<PaymentWebhookEvent>();
+
+    public DbSet<CustomerBudget> CustomerBudgets
+        => Set<CustomerBudget>();
+
+    public DbSet<RolePermission> RolePermissions
+        => Set<RolePermission>();
+
+    public DbSet<ScheduledJobExecution> ScheduledJobExecutions
+        => Set<ScheduledJobExecution>();
+
     protected override void OnModelCreating(
-    ModelBuilder modelBuilder)
+        ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 

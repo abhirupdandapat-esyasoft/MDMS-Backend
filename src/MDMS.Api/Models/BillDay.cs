@@ -4,7 +4,8 @@ public class BillDay
 {
     public long Id { get; set; }
 
-    public string BillId { get; set; } = string.Empty;
+    public string BillId { get; set; } =
+        string.Empty;
 
     public DateOnly Date { get; set; }
 
@@ -14,7 +15,16 @@ public class BillDay
 
     public decimal Cost { get; set; }
 
-    public string Notes { get; set; } = string.Empty;
+    public decimal? EnergyCharge { get; set; }
+
+    public decimal? FixedCharge { get; set; }
+
+    public decimal? TaxAmount { get; set; }
+
+    public decimal? LateFee { get; set; }
+
+    public string Notes { get; set; } =
+        string.Empty;
 
     public Bill Bill { get; set; } = null!;
 }
