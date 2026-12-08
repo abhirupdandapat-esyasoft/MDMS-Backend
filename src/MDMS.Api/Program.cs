@@ -203,6 +203,8 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IPaymentService,
     PaymentService>();
+
+builder.Services.AddScoped<PaymentSettlementService>();
     
 builder.Services.AddPasswordRecovery();
 

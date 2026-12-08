@@ -177,14 +177,36 @@ public sealed class PaymentService
             }
 
             if (remote.Status == "attempted")
-            {
-                throw new PaymentOperationException(
-                    409,
-                    "An earlier payment attempt "
-                    + "requires verification.");
-            }
+{
+    var paymentIds =
+        await _gateway.GetOrderPaymentIdsAsync(
+            existing.RazorpayOrderId,
+            ct);
 
-            if (remote.Status != "created")
+    if (paymentIds.Count == 0)
+    {
+        throw new PaymentOperationException(
+            409,
+            "Payment attempts require reconciliation.");
+    }
+
+    foreach (var paymentId in paymentIds)
+    {
+        var payment = await _gateway.GetPaymentAsync(
+            paymentId, ct);
+
+        if (payment.Status != "failed")
+        {
+            throw new PaymentOperationException(
+                409,
+                "An earlier payment is still pending "
+                + "or requires verification.");
+        }
+    }
+}
+
+           if (remote.Status != "created"
+    && remote.Status != "attempted")
             {
                 throw new PaymentOperationException(
                     409,
@@ -231,58 +253,89 @@ public sealed class PaymentService
 
         var internalId = Guid.NewGuid().ToString();
 
-        var receipt =
-            $"mdms_{Guid.NewGuid():N}";
+var receipt = $"mdms_{Guid.NewGuid():N}";
 
-        var razorpayOrder =
-            await _gateway.CreateOrderAsync(
-                amountInPaise,
-                receipt,
-                ct);
+var order = new PaymentOrder
+{
+    Id = internalId,
+    BillId = bill.Id,
+    RequestedById = actor.UserId,
+    Receipt = receipt,
+    IdempotencyKey = internalId,
+    Amount = amount,
+    AmountInPaise = amountInPaise,
+    Currency = "INR",
+    Status = PaymentOrderStatus.Creating,
+    IsTestMode = true,
+    CreatedAt = DateTime.UtcNow,
+    UpdatedAt = DateTime.UtcNow
+};
 
-        var order = new PaymentOrder
-        {
-            Id = internalId,
+_db.PaymentOrders.Add(order);
 
-            BillId = bill.Id,
+await _db.SaveChangesAsync(ct);
 
-            RequestedById = actor.UserId,
+await transaction.CommitAsync(ct);
 
-            RazorpayOrderId = razorpayOrder.Id,
+try
+{
+    var razorpayOrder =
+        await _gateway.CreateOrderAsync(
+            amountInPaise,
+            receipt,
+            ct);
 
-            Receipt = receipt,
+    order.RazorpayOrderId = razorpayOrder.Id;
 
-            IdempotencyKey = internalId,
+    order.Status = PaymentOrderStatus.Created;
 
-            Amount = amount,
+    order.UpdatedAt = DateTime.UtcNow;
 
-            AmountInPaise = amountInPaise,
+    using var saveTimeout =
+        new CancellationTokenSource(
+            TimeSpan.FromSeconds(10));
 
-            Currency = "INR",
+    await _db.SaveChangesAsync(saveTimeout.Token);
 
-            Status = PaymentOrderStatus.Created,
+    return BuildResponse(
+        order,
+        reused: false);
+}
+catch
+{
+    // The external request might have succeeded.
+    // Never automatically create another order.
+    try
+    {
+        using var recoveryTimeout =
+            new CancellationTokenSource(
+                TimeSpan.FromSeconds(10));
 
-            IsTestMode = true,
+        await _db.PaymentOrders
+            .Where(x => x.Id == internalId
+                && x.Status == PaymentOrderStatus.Creating)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(
+                        x => x.Status,
+                        PaymentOrderStatus.RequiresReconciliation)
+                    .SetProperty(
+                        x => x.FailureReason,
+                        "Order creation outcome requires review.")
+                    .SetProperty(
+                        x => x.UpdatedAt,
+                        DateTime.UtcNow),
+                recoveryTimeout.Token);
+    }
+    catch
+    {
+        _logger.LogError(
+            "Order {OrderId} requires recovery.",
+            internalId);
+    }
 
-            CreatedAt = DateTime.UtcNow,
-
-            UpdatedAt = DateTime.UtcNow
-        };
-
-        _db.PaymentOrders.Add(order);
-
-        await _db.SaveChangesAsync(ct);
-
-        await transaction.CommitAsync(ct);
-
-        _logger.LogInformation(
-            "Payment order {OrderId} created for bill {BillId}",
-            order.Id,
-            bill.Id);
-
-        return BuildResponse(
-            order,
-            reused: false);
+    throw;
+}
     }
 
     public async Task<PaymentOrderStatusResponse?>

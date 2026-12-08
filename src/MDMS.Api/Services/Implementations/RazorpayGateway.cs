@@ -116,6 +116,100 @@ public sealed class RazorpayGateway
         return result;
     }
 
+    public async Task<RazorpayPaymentResult> GetPaymentAsync(
+    string razorpayPaymentId,
+    CancellationToken ct = default)
+{
+    if (string.IsNullOrWhiteSpace(razorpayPaymentId)
+        || !razorpayPaymentId.StartsWith(
+            "pay_", StringComparison.Ordinal))
+    {
+        throw new PaymentOperationException(
+            400, "Invalid Razorpay payment ID.");
+    }
+
+    var client = _factory.CreateClient("Razorpay");
+
+    using var response = await SendAsync(
+        () => client.GetAsync(
+            $"payments/{Uri.EscapeDataString(razorpayPaymentId)}",
+            ct),
+        ct);
+
+    if (!response.IsSuccessStatusCode)
+    {
+        throw new PaymentGatewayException(
+            "Unable to retrieve Razorpay payment.");
+    }
+
+    try
+    {
+        using var document = JsonDocument.Parse(
+            await response.Content.ReadAsStringAsync(ct));
+
+        var root = document.RootElement;
+
+        var result = new RazorpayPaymentResult(
+            root.GetProperty("id").GetString() ?? "",
+            root.GetProperty("order_id").GetString() ?? "",
+            root.GetProperty("amount").GetInt64(),
+            root.GetProperty("currency").GetString() ?? "",
+            root.GetProperty("status").GetString() ?? "",
+            root.GetProperty("captured").GetBoolean(),
+            root.GetProperty("method").GetString() ?? "",
+            root.GetProperty("amount_refunded").GetInt64()
+        );
+
+        if (result.Id != razorpayPaymentId)
+        {
+            throw new PaymentGatewayException(
+                "Payment identity mismatch.");
+        }
+
+        return result;
+    }
+    catch (Exception ex) when (
+        ex is JsonException
+        or InvalidOperationException
+        or KeyNotFoundException
+        or FormatException)
+    {
+        throw new PaymentGatewayException(
+            "Invalid Razorpay payment response.", ex);
+    }
+}
+
+public async Task<IReadOnlyList<string>>
+    GetOrderPaymentIdsAsync(
+        string razorpayOrderId,
+        CancellationToken ct = default)
+{
+    var client = _factory.CreateClient("Razorpay");
+
+    using var response = await SendAsync(
+        () => client.GetAsync(
+            $"orders/{Uri.EscapeDataString(razorpayOrderId)}/payments",
+            ct),
+        ct);
+
+    if (!response.IsSuccessStatusCode)
+    {
+        throw new PaymentGatewayException(
+            "Unable to retrieve order payments.");
+    }
+
+    using var document = JsonDocument.Parse(
+        await response.Content.ReadAsStringAsync(ct));
+
+    return document.RootElement
+        .GetProperty("items")
+        .EnumerateArray()
+        .Select(x => x.GetProperty("id").GetString() ?? "")
+        .Where(x => x.StartsWith(
+            "pay_", StringComparison.Ordinal))
+        .ToList();
+}
+
     private async Task<HttpResponseMessage>
         SendAsync(
             Func<Task<HttpResponseMessage>> send,
