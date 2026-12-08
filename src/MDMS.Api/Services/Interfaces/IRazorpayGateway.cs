@@ -12,4 +12,12 @@ public interface IRazorpayGateway
     Task<RazorpayOrderResult> GetOrderAsync(
         string razorpayOrderId,
         CancellationToken ct = default);
+
+    Task<RazorpayPaymentResult> GetPaymentAsync(
+        string razorpayPaymentId,
+        CancellationToken ct = default);
+
+    Task<IReadOnlyList<string>> GetOrderPaymentIdsAsync(
+        string razorpayOrderId,
+        CancellationToken ct = default);
 }
