@@ -53,6 +53,13 @@ try {
 
     Assert-ExitCode "Backend build"
 
+    Write-Host "`nRunning automated tests..." `
+    -ForegroundColor Cyan
+
+    dotnet test $Solution --no-build
+
+    Assert-ExitCode "Automated tests"
+
     if ($CheckDatabase) {
         Write-Host "`nChecking migrations..." -ForegroundColor Cyan
 

@@ -8,6 +8,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using MDMS.Api.Middleware;
 using PdfSharp.Fonts;
+using MDMS.Api.Services.Interfaces;
+using MDMS.Api.Services.Implementations;
 
 var razorpayTestRequested = args.Contains(
     "--test-razorpay",
@@ -124,6 +126,10 @@ builder.Services.AddDbContext<ApplicationDbContext>(
 builder.Services.AddScoped<DatabaseSeeder>();
 
 builder.Services.AddApplicationServices();
+
+builder.Services.AddSingleton<
+    ITariffService,
+    TariffService>();
 
 builder.Services.AddMdmsEmail(
     builder.Configuration);
