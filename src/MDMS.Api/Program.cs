@@ -1,7 +1,8 @@
-
+﻿
 using MDMS.Api.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using MDMS.Api.Common.Extensions;
+using MDMS.Api.Common.Exports;
 using MDMS.Api.Data;
 using MDMS.Api.Data.Initialization;
 using MDMS.Api.Data.Seeding;
@@ -129,6 +130,10 @@ var builder = WebApplication.CreateBuilder(
     applicationArgs);
 
 GlobalFontSettings.UseWindowsFontsUnderWindows = true;
+if (!OperatingSystem.IsWindows())
+{
+    GlobalFontSettings.FontResolver = new DejaVuFontResolver();
+}
 
 builder.Services.AddControllers();
 
@@ -725,4 +730,6 @@ app.MapHealthChecks(
 await DatabaseInitializer.InitializeAsync(app.Services);
 
 app.Run();
+
+
 
