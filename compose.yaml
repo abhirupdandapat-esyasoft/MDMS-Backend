@@ -83,6 +83,7 @@ services:
       Sms__DeviceId: ${SMS_DEVICE_ID:-}
       Sms__AllowedRecipient: ${SMS_ALLOWED_RECIPIENT:-}
       Receipts__VerificationBaseUrl: ${PUBLIC_BASE_URL:-http://localhost:8080}
+      NotificationDispatch__AllowedEmailRecipient: ${NOTIFICATION_DISPATCH_ALLOWED_EMAIL_RECIPIENT:-}
       TZ: Asia/Kolkata
     expose: ['8080']
     depends_on:
