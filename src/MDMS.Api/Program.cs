@@ -294,6 +294,53 @@ builder.Services.AddCors(options =>
     });
 });
 
+builder.Services
+    .AddOptions<AlertEngineOptions>()
+    .Bind(
+        builder.Configuration.GetSection(
+            AlertEngineOptions.SectionName))
+    .Validate(
+        options =>
+            options.EvaluationIntervalSeconds >= 5
+            && options.EvaluationIntervalSeconds <= 3600,
+        "Alert evaluation interval must be between " +
+        "5 and 3600 seconds.")
+    .Validate(
+        options =>
+            options.ConsumptionWindowHours >= 1
+            && options.ConsumptionWindowHours <= 168,
+        "Consumption window must be between " +
+        "1 and 168 hours.")
+    .Validate(
+        options =>
+            options.MinimumHistoryHours >= 1
+            && options.MinimumHistoryHours <=
+                options.ConsumptionWindowHours,
+        "Minimum history must not exceed " +
+        "the consumption window.")
+    .Validate(
+        options =>
+            options.FrequencyWindowSeconds >= 1
+            && options.FrequencyWindowSeconds <= 3600,
+        "Invalid reading frequency window.")
+    .Validate(
+        options =>
+            options.BatchSize >= 1
+            && options.BatchSize <= 1000,
+        "Invalid alert evaluation batch size.")
+    .Validate(
+        options =>
+            options.CriticalConsumptionMultiplier > 1m,
+        "Critical consumption multiplier must exceed 1.")
+    .ValidateOnStart();
+
+builder.Services.AddScoped<
+    IAutomaticAlertService,
+    AutomaticAlertService>();
+
+builder.Services.AddHostedService<
+    AutomaticAlertBackgroundWorker>();
+
 var app = builder.Build();
 
 if (billingMonth is not null)
