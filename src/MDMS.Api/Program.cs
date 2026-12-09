@@ -187,6 +187,45 @@ builder.Services.AddScoped<
 builder.Services.AddHostedService<
     BillingBackgroundWorker>();
 
+builder.Services
+    .AddOptions<MeterSimulatorOptions>()
+    .Bind(
+        builder.Configuration.GetSection(
+            MeterSimulatorOptions.SectionName))
+    .Validate(
+        x => x.IntervalSeconds >= 10 &&
+             x.IntervalSeconds <= 30,
+        "Meter simulation interval must be " +
+        "between 10 and 30 seconds.")
+    .Validate(
+        x => x.MaxMetersPerTick >= 1 &&
+             x.MaxMetersPerTick <= 1000,
+        "Invalid maximum meters per simulation.")
+    .Validate(
+        x => x.SpikeProbability >= 0 &&
+             x.SpikeProbability <= 1,
+        "Invalid spike probability.")
+    .Validate(
+        x => x.GapProbability >= 0 &&
+             x.GapProbability <= 1,
+        "Invalid gap probability.")
+    .Validate(
+        x => x.ResidentialBaseKw > 0 &&
+             x.ResidentialBaseKw <= 1000 &&
+             x.CommercialBaseKw > 0 &&
+             x.CommercialBaseKw <= 1000 &&
+             x.IndustrialBaseKw > 0 &&
+             x.IndustrialBaseKw <= 1000,
+        "Invalid meter simulation power settings.")
+    .ValidateOnStart();
+
+builder.Services.AddScoped<
+    IMeterSimulatorService,
+    MeterSimulatorService>();
+
+builder.Services.AddHostedService<
+    MeterSimulatorBackgroundWorker>();
+
 builder.Services.AddMdmsEmail(
     builder.Configuration);
 
