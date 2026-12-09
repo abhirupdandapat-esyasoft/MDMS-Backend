@@ -322,6 +322,48 @@ builder.Services.AddMdmsRazorpay(
 builder.Services.AddMdmsRabbitMq(
     builder.Configuration);
 
+builder.Services
+    .AddOptions<CommandOutboxOptions>()
+    .Bind(
+        builder.Configuration.GetSection(
+            CommandOutboxOptions.SectionName))
+    .Validate(
+        x => x.PollIntervalSeconds is >= 1 and <= 300,
+        "Invalid outbox polling interval.")
+    .Validate(
+        x => x.BatchSize is >= 1 and <= 100,
+        "Invalid outbox batch size.")
+    .Validate(
+        x => x.LeaseSeconds is >= 30 and <= 600,
+        "Invalid outbox lease duration.")
+    .Validate(
+        x =>
+            x.InitialRetrySeconds >= 1
+            && x.MaximumRetrySeconds >= x.InitialRetrySeconds
+            && x.MaximumRetrySeconds <= 3600,
+        "Invalid outbox retry settings.")
+    .ValidateOnStart();
+
+builder.Services
+    .AddOptions<CommandOutboxOptions>()
+    .Validate(
+        options =>
+            options.LeaseSeconds >
+            builder.Configuration.GetValue<int>(
+                "RabbitMq:PublishTimeoutSeconds", 15) + 10,
+        "Outbox lease must exceed publishing timeout.");
+
+builder.Services.AddScoped<
+    IBulkCommandService,
+    BulkCommandService>();
+
+builder.Services.AddScoped<
+    ICommandOutboxService,
+    CommandOutboxService>();
+
+builder.Services.AddHostedService<
+    CommandOutboxBackgroundWorker>();
+
 builder.Services.AddScoped<
     IRazorpayGateway,
     RazorpayGateway>();

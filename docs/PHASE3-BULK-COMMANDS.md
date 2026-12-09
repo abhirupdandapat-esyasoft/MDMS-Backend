@@ -203,3 +203,78 @@ in Chunk 24.
 RabbitMQ delivery is at least once.
 
 Worker-side idempotency remains necessary.
+
+## Chunk 23 - Bulk Command API and Transactional Outbox
+
+### Endpoints
+
+POST /api/bulk-commands
+
+GET /api/bulk-commands
+
+GET /api/bulk-commands/{requestId}
+
+### Authorization
+
+Enterprise administrators can submit commands.
+
+Zone administrators require bulk-commands.create.
+
+Zone administrators require bulk-commands.view
+to access command history.
+
+Customers cannot access administrative commands.
+
+Zone-level requests are restricted to their own zone.
+
+### Idempotency
+
+The Idempotency-Key header is required.
+
+A SHA-256 fingerprint identifies the command type
+and normalized meter identifiers.
+
+Repeated requests return the existing request.
+
+Conflicting payloads return HTTP 409.
+
+### Database transaction
+
+The following records are persisted atomically:
+
+- Bulk command request
+- Individual meter commands
+- Outbox messages
+- Audit log
+
+### Outbox publisher
+
+The background dispatcher polls PostgreSQL.
+
+Messages are claimed using conditional atomic updates.
+
+A temporary lease prevents simultaneous ownership.
+
+Messages are published using RabbitMQ publisher
+confirmations.
+
+PublishedAt is recorded after broker confirmation.
+
+Failed publishing uses exponential retry backoff.
+
+### Reliability
+
+RabbitMQ outages do not prevent database submission.
+
+Expired leases allow recovery after process failure.
+
+Duplicate publication remains possible.
+
+Worker-side idempotency is required.
+
+### Development
+
+Enable RabbitMq:Enabled and CommandOutbox:Enabled
+using .NET User Secrets.
+
+The separate consumer is implemented in Chunk 24.

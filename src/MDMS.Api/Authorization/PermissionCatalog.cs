@@ -61,8 +61,26 @@ public static class PermissionCatalog
     public const string CommandsExport =
         "commands.export";
 
+    public const string BulkCommandsCreate =
+        "bulk-commands.create";
+
+    public const string BulkCommandsView =
+        "bulk-commands.view";
+
     public static readonly PermissionDefinition[] All =
     [
+        new(
+            BulkCommandsCreate,
+            "Submit bulk meter commands",
+            "Bulk Commands",
+            [UserRole.ZoneAdmin]),
+
+        new(
+            BulkCommandsView,
+            "View bulk meter command history",
+            "Bulk Commands",
+            [UserRole.ZoneAdmin]),
+
         new(
             CustomersCreate,
             "Create customers",
