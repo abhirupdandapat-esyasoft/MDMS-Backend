@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\MDMS.Api\MDMS.Api.csproj" />
+    <ProjectReference Include="..\..\src\MDMS.Worker\MDMS.Worker.csproj" />
   </ItemGroup>
 
 </Project>

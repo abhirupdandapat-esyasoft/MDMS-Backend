@@ -278,3 +278,61 @@ Enable RabbitMq:Enabled and CommandOutbox:Enabled
 using .NET User Secrets.
 
 The separate consumer is implemented in Chunk 24.
+
+## Chunk 24 - Separate Command Worker
+
+MDMS.Worker is an independent .NET 10 Worker Service.
+
+### Responsibilities
+
+- Connect to RabbitMQ.
+- Consume meter command messages.
+- Validate message and database identifiers.
+- Check meter and authorization scope.
+- Execute simulated Ping Meter.
+- Retrieve the latest stored meter reading.
+- Persist command results.
+- Derive parent bulk request status from persisted command states.
+- Acknowledge messages after database commit.
+
+### Reliability
+
+Manual acknowledgement is enabled.
+
+Completed commands are not executed again.
+
+PostgreSQL transactions protect command results.
+
+Advisory locks serialize commands belonging to
+the same bulk request.
+
+Malformed messages are rejected and dead-lettered.
+
+Unexpected processing failures are requeued.
+
+The Worker reconnects after RabbitMQ disconnection.
+
+### Configuration
+
+The Worker uses its own User Secrets.
+
+It connects to the same PostgreSQL database
+and RabbitMQ broker as MDMS.Api.
+
+Set DOTNET_ENVIRONMENT to Development.
+
+### Run
+
+dotnet run --project src/MDMS.Worker/MDMS.Worker.csproj --no-launch-profile
+
+### Limitations
+
+Ping Meter uses simulated reachability.
+
+No physical smart-meter protocol is implemented.
+
+Processing status is transactional and may not
+be externally visible before completion.
+
+Bounded execution retries and persistent attempt
+tracking are introduced in the next chunk.
