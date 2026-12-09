@@ -14,6 +14,7 @@ using MDMS.Api.Services.Interfaces;
 using MDMS.Api.Services.Implementations;
 using MDMS.Api.BackgroundServices;
 using MDMS.Api.Configuration;
+using MDMS.Api.Common.Commands;
 
 var rabbitMqTestRequested = args.Contains(
     "--test-rabbitmq",
@@ -143,6 +144,10 @@ builder.Services.AddSignalR(options =>
     options.MaximumReceiveMessageSize =
         16 * 1024;
 });
+
+builder.Services.AddSingleton<CommandSubscriptionRegistry>();
+builder.Services.AddScoped<CommandSubscriptionAuthorizer>();
+builder.Services.AddHostedService<CommandStatusMonitor>();
 
 builder.Services.AddEndpointsApiExplorer();
 
@@ -648,6 +653,16 @@ app.MapHub<MeterHub>(
         options.Transports =
             Microsoft.AspNetCore.Http.Connections
                 .HttpTransportType.LongPolling;
+    })
+    .RequireAuthorization();
+
+app.MapHub<BulkCommandHub>(
+    "/hubs/commands",
+    options =>
+    {
+        options.CloseOnAuthenticationExpiration = true;
+        options.Transports =
+            Microsoft.AspNetCore.Http.Connections.HttpTransportType.LongPolling;
     })
     .RequireAuthorization();
 

@@ -101,7 +101,8 @@ services.AddScoped<ReadAccessScope>();
                         var path = context.HttpContext.Request.Path;
 
                         if (!string.IsNullOrEmpty(accessToken) &&
-                            path.StartsWithSegments("/hubs/meters"))
+                            (path.StartsWithSegments("/hubs/meters") ||
+                             path.StartsWithSegments("/hubs/commands")))
                         {
                             context.Token = accessToken.ToString();
                         }
