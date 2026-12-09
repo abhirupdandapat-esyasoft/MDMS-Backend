@@ -37,6 +37,8 @@ public sealed class AlertController : ControllerBase
     }
 
     [HttpPatch("{id}/acknowledge")]
+    [RequirePermission(
+    PermissionCatalog.AlertsManage)]
     public async Task<IActionResult> Acknowledge(
         string id,
         CancellationToken ct)
@@ -57,6 +59,8 @@ public sealed class AlertController : ControllerBase
     }
 
     [HttpPatch("{id}/resolve")]
+    [RequirePermission(
+    PermissionCatalog.AlertsManage)]
     public async Task<IActionResult> Resolve(
         string id,
         [FromBody] ResolveAlertRequest request,

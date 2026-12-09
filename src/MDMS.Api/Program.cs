@@ -1,5 +1,6 @@
 
 using MDMS.Api.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using MDMS.Api.Common.Extensions;
 using MDMS.Api.Data;
 using MDMS.Api.Data.Seeding;
@@ -404,6 +405,31 @@ builder.Services.AddScoped<RetentionService>();
 builder.Services.AddHostedService<
     RetentionBackgroundWorker>();
 
+builder.Services.AddScoped<PermissionService>();
+
+builder.Services.AddScoped<
+    IAuthorizationHandler,
+    PermissionAuthorizationHandler>();
+
+builder.Services.AddAuthorization(options =>
+{
+    foreach (var permission in PermissionCatalog.All)
+    {
+        options.AddPolicy(
+            RequirePermissionAttribute.Prefix
+                + permission.Key,
+
+            policy =>
+            {
+                policy.RequireAuthenticatedUser();
+
+                policy.AddRequirements(
+                    new PermissionRequirement(
+                        permission.Key));
+            });
+    }
+});
+
 var app = builder.Build();
 
 if (retentionRequested)
@@ -546,3 +572,4 @@ app.MapHub<MeterHub>(
     .RequireAuthorization();
 
 app.Run();
+

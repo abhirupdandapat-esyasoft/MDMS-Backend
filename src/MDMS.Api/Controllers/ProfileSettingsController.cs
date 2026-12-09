@@ -52,6 +52,8 @@ public sealed class ProfileSettingsController
 
     [HttpPut("settings/zone")]
     [Authorize(Policy = AuthPolicies.ZoneAdminOnly)]
+    [RequirePermission(
+    PermissionCatalog.ZoneSettingsUpdate)]
     public async Task<IActionResult> UpdateZoneSettings(
         UpdateZoneSettingsRequest request,
         CancellationToken ct)

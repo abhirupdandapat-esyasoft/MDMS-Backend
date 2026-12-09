@@ -20,6 +20,8 @@ public sealed class BulkMeterController : ControllerBase
     }
 
     [HttpPost("deactivate")]
+    [RequirePermission(
+    PermissionCatalog.MetersDeactivate)]
     public async Task<IActionResult> Deactivate(
         BulkDeactivateRequest request,
         CancellationToken ct)

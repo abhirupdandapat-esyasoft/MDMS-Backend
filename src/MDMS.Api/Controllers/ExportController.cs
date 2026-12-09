@@ -25,6 +25,8 @@ public sealed class ExportController : ControllerBase
     }
 
     [HttpGet("meters")]
+    [RequirePermission(
+    PermissionCatalog.MetersExport)]
     public async Task<IActionResult> ExportMeters(
         CancellationToken ct)
     {
