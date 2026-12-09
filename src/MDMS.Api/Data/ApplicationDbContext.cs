@@ -73,6 +73,15 @@ public class ApplicationDbContext : DbContext
     public DbSet<ScheduledJobExecution> ScheduledJobExecutions
         => Set<ScheduledJobExecution>();
 
+    public DbSet<BulkCommandRequest> BulkCommandRequests
+        => Set<BulkCommandRequest>();
+
+    public DbSet<MeterCommand> MeterCommands
+        => Set<MeterCommand>();
+
+    public DbSet<CommandOutboxMessage> CommandOutboxMessages
+        => Set<CommandOutboxMessage>();
+
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
     {

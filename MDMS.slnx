@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/MDMS.Api/MDMS.Api.csproj" />
+    <Project Path="src/MDMS.Contracts/MDMS.Contracts.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MDMS.Api.Tests/MDMS.Api.Tests.csproj" />

@@ -110,4 +110,32 @@ public sealed class PermissionCatalogTests
             "Permission:meters.update",
             attribute.Policy);
     }
+
+    [Theory]
+    [InlineData(PermissionCatalog.CommandsCreate)]
+    [InlineData(PermissionCatalog.CommandsView)]
+    [InlineData(PermissionCatalog.CommandsRetry)]
+    [InlineData(PermissionCatalog.CommandsExport)]
+    public void ZoneAdmin_IsEligibleForCommandPermission(
+        string permission)
+    {
+        Assert.True(
+            PermissionCatalog.IsEligible(
+                UserRole.ZoneAdmin,
+                permission));
+    }
+
+    [Theory]
+    [InlineData(PermissionCatalog.CommandsCreate)]
+    [InlineData(PermissionCatalog.CommandsView)]
+    [InlineData(PermissionCatalog.CommandsRetry)]
+    [InlineData(PermissionCatalog.CommandsExport)]
+    public void Customer_IsNotEligibleForCommandPermission(
+        string permission)
+    {
+        Assert.False(
+            PermissionCatalog.IsEligible(
+                UserRole.EndUser,
+                permission));
+    }
 }
