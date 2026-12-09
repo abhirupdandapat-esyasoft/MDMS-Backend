@@ -24,6 +24,8 @@ public sealed class PaymentsController
     }
 
     [HttpPost("orders")]
+    [RequirePermission(
+    PermissionCatalog.PaymentsCreate)]
     public async Task<
         ActionResult<PaymentOrderResponse>>
         CreateOrder(

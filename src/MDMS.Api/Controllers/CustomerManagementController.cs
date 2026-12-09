@@ -21,6 +21,8 @@ public sealed class CustomerManagementController
     }
 
     [HttpPost]
+    [RequirePermission(
+    PermissionCatalog.CustomersCreate)]
     public async Task<IActionResult> Create(
         CustomerDetailsRequest request,
         CancellationToken ct)
@@ -34,6 +36,8 @@ public sealed class CustomerManagementController
     }
 
     [HttpPut("{id}")]
+    [RequirePermission(
+    PermissionCatalog.CustomersUpdate)]
     public async Task<IActionResult> Update(
         string id,
         CustomerDetailsRequest request,
@@ -46,6 +50,8 @@ public sealed class CustomerManagementController
     }
 
     [HttpPatch("{id}/status")]
+    [RequirePermission(
+    PermissionCatalog.CustomersStatus)]
     public async Task<IActionResult> SetStatus(
         string id,
         CustomerStatusRequest request,

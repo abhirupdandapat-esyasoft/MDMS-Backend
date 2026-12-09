@@ -25,6 +25,8 @@ public sealed class ReportController : ControllerBase
 
     [HttpPost("consumption")]
     [Authorize(Policy = AuthPolicies.ZoneAdminOnly)]
+    [RequirePermission(
+    PermissionCatalog.ReportsGenerate)]
     public async Task<IActionResult> Generate(
         ConsumptionReportRequest request,
         CancellationToken ct)
@@ -36,6 +38,10 @@ public sealed class ReportController : ControllerBase
 
     [HttpPost("consumption/{format}")]
     [Authorize(Policy = AuthPolicies.ZoneAdminOnly)]
+    [RequirePermission(
+    PermissionCatalog.ReportsGenerate)]
+    [RequirePermission(
+    PermissionCatalog.ReportsExport)]
     public async Task<IActionResult> Export(
         string format,
         ConsumptionReportRequest request,

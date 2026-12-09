@@ -35,6 +35,8 @@ public sealed class MeterManagementController
     }
 
     [HttpPut("{id}")]
+[RequirePermission(
+    PermissionCatalog.MetersUpdate)]
     public async Task<IActionResult> Update(
         string id,
         MeterDetailsRequest request,
@@ -46,6 +48,8 @@ public sealed class MeterManagementController
     }
 
     [HttpPatch("{id}/status")]
+[RequirePermission(
+    PermissionCatalog.MetersDeactivate)]
     public async Task<IActionResult> SetStatus(
         string id,
         MeterStatusRequest request,
