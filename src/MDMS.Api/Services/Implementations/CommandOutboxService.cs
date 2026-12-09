@@ -163,6 +163,9 @@ public sealed class CommandOutboxService
 
             var now = DateTime.UtcNow;
 
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync(cancellationToken);
+
             var updated = await _context
                 .CommandOutboxMessages
                 .Where(x =>
@@ -202,6 +205,17 @@ public sealed class CommandOutboxService
 
                 return false;
             }
+
+            await _context.MeterCommands
+                .Where(x => x.Id == row.MeterCommandId && x.Status == MeterCommandStatus.Pending)
+                .ExecuteUpdateAsync(
+                    setters => setters
+                        .SetProperty(x => x.Status, MeterCommandStatus.Queued)
+                        .SetProperty(x => x.QueuedAt, now)
+                        .SetProperty(x => x.UpdatedAt, now),
+                    cancellationToken);
+
+            await transaction.CommitAsync(cancellationToken);
 
             _logger.LogInformation(
                 "Published outbox message {MessageId}.",
