@@ -15,6 +15,9 @@ using MDMS.Api.Services.Implementations;
 using MDMS.Api.BackgroundServices;
 using MDMS.Api.Configuration;
 using MDMS.Api.Common.Commands;
+using MDMS.Api.Common.Health;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 var rabbitMqTestRequested = args.Contains(
     "--test-rabbitmq",
@@ -326,6 +329,23 @@ builder.Services.AddMdmsRazorpay(
 
 builder.Services.AddMdmsRabbitMq(
     builder.Configuration);
+
+builder.Services
+    .AddHealthChecks()
+    .AddCheck(
+        "self",
+        () => HealthCheckResult.Healthy(),
+        tags: new[] { "live" })
+    .AddCheck<DatabaseHealthCheck>(
+        "postgresql",
+        failureStatus: HealthStatus.Unhealthy,
+        tags: new[] { "ready" },
+        timeout: TimeSpan.FromSeconds(5))
+    .AddCheck<RabbitMqHealthCheck>(
+        "rabbitmq",
+        failureStatus: HealthStatus.Degraded,
+        tags: new[] { "ready" },
+        timeout: TimeSpan.FromSeconds(10));
 
 builder.Services
     .AddOptions<CommandOutboxOptions>()
@@ -669,6 +689,28 @@ app.MapHub<BulkCommandHub>(
             Microsoft.AspNetCore.Http.Connections.HttpTransportType.LongPolling;
     })
     .RequireAuthorization();
+
+app.MapHealthChecks(
+    "/health/live",
+    new HealthCheckOptions
+    {
+        Predicate = registration => registration.Tags.Contains("live")
+    })
+    .AllowAnonymous();
+
+app.MapHealthChecks(
+    "/health/ready",
+    new HealthCheckOptions
+    {
+        Predicate = registration => registration.Tags.Contains("ready"),
+        ResultStatusCodes =
+        {
+            [HealthStatus.Healthy] = StatusCodes.Status200OK,
+            [HealthStatus.Degraded] = StatusCodes.Status200OK,
+            [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable
+        }
+    })
+    .AllowAnonymous();
 
 app.Run();
 
