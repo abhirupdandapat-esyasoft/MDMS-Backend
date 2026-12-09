@@ -204,6 +204,10 @@ builder.Services.AddScoped<
     IPaymentService,
     PaymentService>();
 
+builder.Services.AddScoped<
+    IPaymentHistoryService,
+    PaymentHistoryService>();
+
 builder.Services.AddScoped<PaymentSettlementService>();
     
 builder.Services.AddPasswordRecovery();

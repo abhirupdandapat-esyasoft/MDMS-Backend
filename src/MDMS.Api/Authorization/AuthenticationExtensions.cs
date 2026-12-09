@@ -338,6 +338,17 @@ services.AddAuthorization(options =>
                         },
                         cancellationToken: ct);
             };
+
+            options.AddFixedWindowLimiter(
+                "receipt-verification",
+                limiter =>
+                {
+                    limiter.PermitLimit = 60;
+
+                    limiter.Window = TimeSpan.FromMinutes(1);
+
+                    limiter.QueueLimit = 0;
+                });
         });
 
         return services;
