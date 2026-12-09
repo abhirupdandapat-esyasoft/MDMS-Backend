@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 using Npgsql;
+using MDMS.Api.Common.Notifications;
 
 namespace MDMS.Api.Services.Implementations;
 
@@ -345,6 +346,11 @@ public sealed class AutomaticAlertService
         };
 
         _context.Alerts.Add(alert);
+
+        await AlertNotificationFactory.AddForNewAlertAsync(
+             _context,
+             alert,
+            ct);
 
         try
         {

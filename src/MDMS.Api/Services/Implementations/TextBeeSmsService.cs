@@ -149,19 +149,37 @@ public sealed class TextBeeSmsService : ISmsService
 
             if (notificationId is not null)
             {
-                var notificationExists =
+                var notification =
                     await context.Notifications
-                        .AnyAsync(
-                            x =>
-                                x.Id == notificationId &&
-                                x.UserId == userId,
-                            ct);
+                        .AsNoTracking()
+                        .Where(x =>
+                            x.Id == notificationId
+                            && x.UserId == userId)
+                        .Select(x => new
+                        {
+                            x.Title,
+                            x.Message
+                        })
+                        .SingleOrDefaultAsync(ct);
 
-                if (!notificationExists)
+                if (notification is null)
                 {
                     return Skipped(
                         "Notification is not available.");
                 }
+
+                var content =
+                    $"MDMS: {notification.Title}. " +
+                    notification.Message;
+
+                content = content
+                    .Replace("\r", " ")
+                    .Replace("\n", " ")
+                    .Trim();
+
+                message = content.Length <= 150
+                    ? content
+                    : content[..147] + "...";
 
                 var alreadyAttempted =
                     await context.NotificationDeliveryLogs

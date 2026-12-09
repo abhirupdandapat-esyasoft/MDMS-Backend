@@ -19,19 +19,15 @@ public sealed class AlertService : IAlertService
 
     private readonly ReadAccessScope _scope;
 
-    private readonly ISmsService _smsService;
-
     private readonly ILogger<AlertService> _logger;
 
     public AlertService(
         ApplicationDbContext context,
         ReadAccessScope scope,
-        ISmsService smsService,
         ILogger<AlertService> logger)
     {
         _context = context;
         _scope = scope;
-        _smsService = smsService;
         _logger = logger;
     }
 
@@ -359,21 +355,21 @@ public sealed class AlertService : IAlertService
 
         await transaction.CommitAsync(ct);
 
-        try
-        {
-            await _smsService.SendAsync(
-                notification.UserId,
-                notification.Id,
-                CancellationToken.None);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(
-                "SMS notification {NotificationId} " +
-                "failed: {ErrorType}",
-                notification.Id,
-                ex.GetType().Name);
-        }
+        // try
+        // {
+        //     await _smsService.SendAsync(
+        //         notification.UserId,
+        //         notification.Id,
+        //         CancellationToken.None);
+        // }
+        // catch (Exception ex)
+        // {
+        //     _logger.LogWarning(
+        //         "SMS notification {NotificationId} " +
+        //         "failed: {ErrorType}",
+        //         notification.Id,
+        //         ex.GetType().Name);
+        // }
 
         _logger.LogInformation(
             "Alert {AlertId} resolved by {ActorId}.",
