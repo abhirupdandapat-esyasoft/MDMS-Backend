@@ -73,6 +73,20 @@ builder.Services
     .Validate(
         x => x.ShutdownTimeoutSeconds is >= 5 and <= 120,
         "Invalid shutdown timeout.")
+    .Validate(
+        x => x.MaxAttempts is >= 1 and <= 10,
+        "Invalid maximum command attempts.")
+    .Validate(
+        x => x.RetryDelaySeconds is >= 1 and <= 60,
+        "Invalid command retry delay.")
+    .Validate(
+        x => x.ExecutionTimeoutSeconds is >= 1 and <= 120,
+        "Invalid command execution timeout.")
+    .Validate(
+        x => x.ProcessingLeaseSeconds >=
+             x.ExecutionTimeoutSeconds + 15
+             && x.ProcessingLeaseSeconds <= 600,
+        "Processing lease must exceed execution timeout.")
     .ValidateOnStart();
 
 builder.Services.Configure<HostOptions>(

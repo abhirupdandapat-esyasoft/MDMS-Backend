@@ -268,15 +268,13 @@ public sealed class MeterCommandConsumer
 
             await channel.BasicRejectAsync(
                 deliveryTag: delivery.DeliveryTag,
-
                 requeue: false,
-
                 cancellationToken: cancellationToken);
 
             return;
         }
 
-        CommandDeliveryOutcome outcome;
+        CommandDeliveryResult result;
 
         try
         {
@@ -286,7 +284,7 @@ public sealed class MeterCommandConsumer
             var processor = scope.ServiceProvider
                 .GetRequiredService<ICommandProcessor>();
 
-            outcome = await processor.ProcessAsync(
+            result = await processor.ProcessAsync(
                 message,
                 cancellationToken);
         }
@@ -299,7 +297,7 @@ public sealed class MeterCommandConsumer
         {
             _logger.LogError(
                 exception,
-                "Processing failed for command {CommandId}.",
+                "Unable to safely persist command {CommandId}.",
                 message.CommandId);
 
             await Task.Delay(
@@ -309,38 +307,70 @@ public sealed class MeterCommandConsumer
 
             await channel.BasicNackAsync(
                 deliveryTag: delivery.DeliveryTag,
-
                 multiple: false,
-
                 requeue: true,
-
                 cancellationToken: cancellationToken);
 
             return;
         }
 
-        if (outcome == CommandDeliveryOutcome.InvalidMessage)
+        switch (result.Outcome)
         {
-            await channel.BasicRejectAsync(
-                deliveryTag: delivery.DeliveryTag,
+            case CommandDeliveryOutcome.Completed:
 
-                requeue: false,
+            case CommandDeliveryOutcome.AlreadyCompleted:
 
-                cancellationToken: cancellationToken);
+                await channel.BasicAckAsync(
+                    deliveryTag: delivery.DeliveryTag,
+                    multiple: false,
+                    cancellationToken: cancellationToken);
 
-            return;
+                _logger.LogInformation(
+                    "Acknowledged command {CommandId}: {Outcome}.",
+                    message.CommandId,
+                    result.Outcome);
+
+                break;
+
+            case CommandDeliveryOutcome.InvalidMessage:
+
+                await channel.BasicRejectAsync(
+                    deliveryTag: delivery.DeliveryTag,
+                    requeue: false,
+                    cancellationToken: cancellationToken);
+
+                break;
+
+            case CommandDeliveryOutcome.Retry:
+
+            case CommandDeliveryOutcome.LeaseBusy:
+
+                var delay = Math.Clamp(
+                    result.RetryAfterSeconds,
+                    1,
+                    600);
+
+                _logger.LogInformation(
+                    "Command {CommandId} will be redelivered after {Delay}s.",
+                    message.CommandId,
+                    delay);
+
+                await Task.Delay(
+                    TimeSpan.FromSeconds(delay),
+                    cancellationToken);
+
+                await channel.BasicNackAsync(
+                    deliveryTag: delivery.DeliveryTag,
+                    multiple: false,
+                    requeue: true,
+                    cancellationToken: cancellationToken);
+
+                break;
+
+            default:
+
+                throw new InvalidOperationException(
+                    "Unsupported command delivery outcome.");
         }
-
-        await channel.BasicAckAsync(
-            deliveryTag: delivery.DeliveryTag,
-
-            multiple: false,
-
-            cancellationToken: cancellationToken);
-
-        _logger.LogInformation(
-            "Acknowledged command {CommandId}: {Outcome}.",
-            message.CommandId,
-            outcome);
     }
 }

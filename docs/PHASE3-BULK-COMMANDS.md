@@ -336,3 +336,77 @@ be externally visible before completion.
 
 Bounded execution retries and persistent attempt
 tracking are introduced in the next chunk.
+
+## Chunk 25 - Command Reliability
+
+### Execution Lifecycle
+
+Each meter command maintains:
+
+- AttemptCount
+- StartedAt
+- LastAttemptAt
+- CompletedAt
+- LeaseExpiresAt
+- ProcessingToken
+- ExecutionDurationMs
+
+### Retry Policy
+
+Maximum execution attempts: 3.
+
+Execution timeout: 20 seconds.
+
+Processing lease: 60 seconds.
+
+Retry delays use exponential backoff.
+
+Transient execution failures are retried.
+
+Permanent business failures are recorded immediately.
+
+Database persistence failures preserve message
+recoverability through RabbitMQ redelivery.
+
+### Transaction Boundaries
+
+Transaction 1 claims the command and commits
+the Processing state.
+
+Execution occurs outside the claim transaction.
+
+Transaction 2 verifies execution ownership,
+persists results, updates the parent request
+and records a completion audit event.
+
+RabbitMQ acknowledgement occurs only after
+safe database persistence.
+
+### Interrupted Execution
+
+Unacknowledged messages are redelivered.
+
+Expired processing leases allow another
+execution attempt.
+
+Processing tokens prevent stale executions
+from overwriting newer results.
+
+### Duplicate Protection
+
+Terminal commands are acknowledged without
+being executed again.
+
+### Limitations
+
+Retry waiting currently occurs inside the
+consumer callback.
+
+A delayed retry queue may be introduced
+for higher-throughput deployments.
+
+Recovery depends on RabbitMQ retaining
+and redelivering the original message.
+
+Execution duration includes retry waiting
+and interrupted execution time.

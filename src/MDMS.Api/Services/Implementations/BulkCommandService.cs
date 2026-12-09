@@ -210,7 +210,12 @@ public sealed class BulkCommandService(
                 x.Status,
                 x.ResultJson,
                 x.ErrorMessage,
-                x.CreatedAt
+                x.CreatedAt,
+                x.AttemptCount,
+                x.StartedAt,
+                x.CompletedAt,
+                x.LastAttemptAt,
+                x.ExecutionDurationMs
             })
             .ToListAsync(cancellationToken);
 
@@ -222,7 +227,12 @@ public sealed class BulkCommandService(
             x.Status.ToString(),
             x.ResultJson,
             x.ErrorMessage,
-            x.CreatedAt)).ToList();
+            x.CreatedAt,
+            x.AttemptCount,
+            x.StartedAt,
+            x.CompletedAt,
+            x.LastAttemptAt,
+            x.ExecutionDurationMs)).ToList();
 
         var counts = rows.GroupBy(x => x.Status).ToDictionary(x => x.Key, x => x.Count());
         return new BulkCommandDetailsDto(ToSummary(request, counts), commands);
@@ -266,7 +276,9 @@ public sealed class BulkCommandService(
             pending + queued + processing,
             succeeded,
             failed,
-            request.CreatedAt);
+            request.CreatedAt,
+            request.StartedAt,
+            request.CompletedAt);
     }
 
     private static BulkCommandAcceptedDto ToAccepted(
@@ -280,6 +292,8 @@ public sealed class BulkCommandService(
             status,
             request.TotalCommands,
             request.CreatedAt,
-            isReplay);
+            isReplay,
+            request.StartedAt,
+            request.CompletedAt);
     }
 }

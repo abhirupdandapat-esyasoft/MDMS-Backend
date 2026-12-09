@@ -21,7 +21,9 @@ public sealed record BulkCommandAcceptedDto(
     string Status,
     int TotalCommands,
     DateTime CreatedAt,
-    bool IsReplay);
+    bool IsReplay,
+    DateTime? StartedAt = null,
+    DateTime? CompletedAt = null);
 
 public sealed record BulkCommandSummaryDto(
     string RequestId,
@@ -31,7 +33,9 @@ public sealed record BulkCommandSummaryDto(
     int PendingCommands,
     int SuccessfulCommands,
     int FailedCommands,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    DateTime? StartedAt = null,
+    DateTime? CompletedAt = null);
 
 public sealed record MeterCommandResultDto(
     string CommandId,
@@ -41,7 +45,12 @@ public sealed record MeterCommandResultDto(
     string Status,
     string? Result,
     string? ErrorMessage,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    int AttemptCount = 0,
+    DateTime? StartedAt = null,
+    DateTime? CompletedAt = null,
+    DateTime? LastAttemptAt = null,
+    long? ExecutionDurationMs = null);
 
 public sealed record BulkCommandDetailsDto(
     BulkCommandSummaryDto Summary,
