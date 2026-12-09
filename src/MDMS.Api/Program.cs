@@ -363,6 +363,10 @@ builder.Services.AddScoped<
     BulkCommandService>();
 
 builder.Services.AddScoped<
+    IAdvancedCommandService,
+    AdvancedCommandService>();
+
+builder.Services.AddScoped<
     ICommandOutboxService,
     CommandOutboxService>();
 
