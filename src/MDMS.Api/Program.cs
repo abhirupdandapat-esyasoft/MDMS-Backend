@@ -3,6 +3,7 @@ using MDMS.Api.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using MDMS.Api.Common.Extensions;
 using MDMS.Api.Data;
+using MDMS.Api.Data.Initialization;
 using MDMS.Api.Data.Seeding;
 using MDMS.Api.Diagnostics;
 using Microsoft.EntityFrameworkCore;
@@ -186,6 +187,15 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 builder.Services.AddHealthChecks();
+
+builder.Services
+    .AddOptions<DatabaseInitializationOptions>()
+    .Bind(builder.Configuration.GetSection(
+        DatabaseInitializationOptions.SectionName))
+    .Validate(
+        options => options.StartupTimeoutSeconds is >= 10 and <= 600,
+        "Database startup timeout must be between 10 and 600 seconds.")
+    .ValidateOnStart();
 
 var connectionString = builder.Configuration
     .GetConnectionString("DefaultConnection");
@@ -711,6 +721,8 @@ app.MapHealthChecks(
         }
     })
     .AllowAnonymous();
+
+await DatabaseInitializer.InitializeAsync(app.Services);
 
 app.Run();
 
