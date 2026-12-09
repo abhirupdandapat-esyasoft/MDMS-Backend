@@ -6,6 +6,7 @@ using MDMS.Api.Data.Seeding;
 using MDMS.Api.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
+using MDMS.Api.Hubs;
 using MDMS.Api.Middleware;
 using PdfSharp.Fonts;
 using MDMS.Api.Services.Interfaces;
@@ -94,6 +95,23 @@ var builder = WebApplication.CreateBuilder(
 GlobalFontSettings.UseWindowsFontsUnderWindows = true;
 
 builder.Services.AddControllers();
+
+builder.Services.AddSignalR(options =>
+{
+    options.EnableDetailedErrors = false;
+
+    options.KeepAliveInterval =
+        TimeSpan.FromSeconds(15);
+
+    options.ClientTimeoutInterval =
+        TimeSpan.FromSeconds(45);
+
+    options.HandshakeTimeout =
+        TimeSpan.FromSeconds(15);
+
+    options.MaximumReceiveMessageSize =
+        16 * 1024;
+});
 
 builder.Services.AddEndpointsApiExplorer();
 
@@ -218,6 +236,10 @@ builder.Services
              x.IndustrialBaseKw <= 1000,
         "Invalid meter simulation power settings.")
     .ValidateOnStart();
+
+builder.Services.AddScoped<
+    IMeterReadingBroadcaster,
+    MeterReadingBroadcaster>();
 
 builder.Services.AddScoped<
     IMeterSimulatorService,
@@ -373,5 +395,17 @@ app.UseMiddleware<TemporaryPasswordMiddleware>();
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.MapHub<MeterHub>(
+    "/hubs/meters",
+    options =>
+    {
+        options.CloseOnAuthenticationExpiration = true;
+
+        options.Transports =
+            Microsoft.AspNetCore.Http.Connections
+                .HttpTransportType.LongPolling;
+    })
+    .RequireAuthorization();
 
 app.Run();

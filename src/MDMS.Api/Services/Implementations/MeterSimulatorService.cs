@@ -3,7 +3,7 @@ using MDMS.Api.Configuration;
 using MDMS.Api.Data;
 using MDMS.Api.Models;
 using MDMS.Api.Services.Interfaces;
-
+using MDMS.Api.DTOs.LiveReadings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -20,15 +20,19 @@ public sealed class MeterSimulatorService
 
     private const long SimulatorLockKey = 73120012001L;
 
+    private readonly IMeterReadingBroadcaster _broadcaster;
+
     public MeterSimulatorService(
-        ApplicationDbContext db,
-        IOptions<MeterSimulatorOptions> options,
-        ILogger<MeterSimulatorService> logger)
-    {
-        _db = db;
-        _options = options.Value;
-        _logger = logger;
-    }
+    ApplicationDbContext db,
+    IOptions<MeterSimulatorOptions> options,
+    ILogger<MeterSimulatorService> logger,
+    IMeterReadingBroadcaster broadcaster)
+        {
+            _db = db;
+            _options = options.Value;
+            _logger = logger;
+            _broadcaster = broadcaster;
+        }
 
     public async Task<MeterSimulationResult>
         GenerateReadingsAsync(
@@ -90,6 +94,9 @@ public sealed class MeterSimulatorService
         var spikes = 0;
 
         decimal totalConsumption = 0m;
+
+        var liveReadings =
+            new List<LiveMeterReadingEnvelope>();
 
         foreach (var meterId in meterIds)
         {
@@ -196,6 +203,20 @@ public sealed class MeterSimulatorService
 
             meter.UpdatedAt = now;
 
+            liveReadings.Add(
+                new LiveMeterReadingEnvelope(
+                    meter.OwnerId,
+                    new LiveMeterReadingDto(
+                        meter.Id,
+                        meter.MeterNumber,
+                        meter.ZoneId,
+                        now,
+                        consumptionKwh,
+                        cumulativeReading,
+                        powerKw,
+                        true,
+                        isSpike)));
+
             generated++;
 
             totalConsumption += consumptionKwh;
@@ -215,20 +236,42 @@ public sealed class MeterSimulatorService
         }
 
         if (generated > 0)
+{
+    await _db.SaveChangesAsync(
+        cancellationToken);
+}
+
+await transaction.CommitAsync(
+    cancellationToken);
+
+    if (liveReadings.Count > 0)
+    {
+        try
         {
-            await _db.SaveChangesAsync(
+            await _broadcaster.BroadcastAsync(
+                liveReadings,
                 cancellationToken);
         }
-
-        await transaction.CommitAsync(
-            cancellationToken);
-
-        return new MeterSimulationResult(
-            meterIds.Count,
-            generated,
-            skipped,
-            spikes,
-            totalConsumption,
-            true);
+        catch (OperationCanceledException)
+            when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(
+                exception,
+                "Meter readings were saved successfully, " +
+                "but live broadcasting failed.");
+        }
     }
+
+    return new MeterSimulationResult(
+        meterIds.Count,
+        generated,
+        skipped,
+        spikes,
+        totalConsumption,
+        true);
+        }
 }
