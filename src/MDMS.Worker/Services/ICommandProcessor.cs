@@ -5,7 +5,7 @@ namespace MDMS.Worker.Services;
 
 public interface ICommandProcessor
 {
-    Task<CommandDeliveryOutcome> ProcessAsync(
+    Task<CommandDeliveryResult> ProcessAsync(
         MeterCommandMessage message,
         CancellationToken cancellationToken);
 }

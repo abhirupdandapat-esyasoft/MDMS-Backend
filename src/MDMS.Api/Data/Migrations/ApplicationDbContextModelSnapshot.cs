@@ -376,6 +376,9 @@ namespace MDMS.Api.Data.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -402,6 +405,9 @@ namespace MDMS.Api.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("TotalCommands")
                         .HasColumnType("integer");
@@ -680,7 +686,9 @@ namespace MDMS.Api.Data.Migrations
                         .HasColumnType("character varying(64)");
 
                     b.Property<int>("AttemptCount")
-                        .HasColumnType("integer");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
 
                     b.Property<string>("BulkCommandRequestId")
                         .IsRequired()
@@ -705,6 +713,9 @@ namespace MDMS.Api.Data.Migrations
                     b.Property<string>("ErrorMessage")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
+
+                    b.Property<long?>("ExecutionDurationMs")
+                        .HasColumnType("bigint");
 
                     b.Property<DateTime?>("LastAttemptAt")
                         .HasColumnType("timestamp with time zone");

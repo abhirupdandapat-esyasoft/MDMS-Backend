@@ -30,6 +30,10 @@ public sealed class BulkCommandRequest
     public DateTime CreatedAt { get; set; } =
         DateTime.UtcNow;
 
+    public DateTime? StartedAt { get; set; }
+
+    public DateTime? CompletedAt { get; set; }
+
     public User RequestedBy { get; set; } =
         null!;
 

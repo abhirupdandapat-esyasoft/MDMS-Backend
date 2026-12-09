@@ -78,6 +78,9 @@ public sealed class MeterCommandConfiguration
             .HasMaxLength(30)
             .IsRequired();
 
+        builder.Property(x => x.AttemptCount)
+            .HasDefaultValue(0);
+
         builder.Property(x => x.WorkerId)
             .HasMaxLength(100);
 

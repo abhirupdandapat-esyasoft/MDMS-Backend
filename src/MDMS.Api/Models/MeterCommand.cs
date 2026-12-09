@@ -53,6 +53,8 @@ public sealed class MeterCommand
 
     public DateTime? CompletedAt { get; set; }
 
+    public long? ExecutionDurationMs { get; set; }
+
     public BulkCommandRequest BulkCommandRequest
         { get; set; } = null!;
 
