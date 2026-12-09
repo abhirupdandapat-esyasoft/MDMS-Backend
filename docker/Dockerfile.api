@@ -1,0 +1,46 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+
+WORKDIR /src
+
+COPY src/MDMS.Contracts/MDMS.Contracts.csproj src/MDMS.Contracts/
+COPY src/MDMS.Api/MDMS.Api.csproj src/MDMS.Api/
+
+RUN dotnet restore src/MDMS.Api/MDMS.Api.csproj
+
+COPY . .
+
+RUN dotnet publish src/MDMS.Api/MDMS.Api.csproj \
+    --configuration Release \
+    --output /app/publish \
+    --no-restore \
+    /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+
+WORKDIR /app
+
+USER root
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        curl \
+        fontconfig \
+        fonts-dejavu-core \
+        tzdata \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV ASPNETCORE_HTTP_PORTS=8080
+ENV ASPNETCORE_ENVIRONMENT=Production
+ENV DOTNET_RUNNING_IN_CONTAINER=true
+ENV TZ=Asia/Kolkata
+
+COPY --from=build /app/publish .
+
+USER $APP_UID
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD curl --fail --silent --show-error http://127.0.0.1:8080/health/live || exit 1
+
+ENTRYPOINT ["dotnet", "MDMS.Api.dll"]

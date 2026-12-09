@@ -1,0 +1,39 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+
+WORKDIR /src
+
+COPY src/MDMS.Contracts/MDMS.Contracts.csproj src/MDMS.Contracts/
+COPY src/MDMS.Api/MDMS.Api.csproj src/MDMS.Api/
+COPY src/MDMS.Worker/MDMS.Worker.csproj src/MDMS.Worker/
+
+RUN dotnet restore src/MDMS.Worker/MDMS.Worker.csproj
+
+COPY . .
+
+RUN dotnet publish src/MDMS.Worker/MDMS.Worker.csproj \
+    --configuration Release \
+    --output /app/publish \
+    --no-restore \
+    /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+
+WORKDIR /app
+
+USER root
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tzdata \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV DOTNET_ENVIRONMENT=Production
+ENV DOTNET_RUNNING_IN_CONTAINER=true
+ENV TZ=Asia/Kolkata
+
+COPY --from=build /app/publish .
+
+USER $APP_UID
+
+STOPSIGNAL SIGTERM
+
+ENTRYPOINT ["dotnet", "MDMS.Worker.dll"]
