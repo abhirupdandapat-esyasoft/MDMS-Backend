@@ -242,6 +242,10 @@ builder.Services.AddScoped<
     MeterReadingBroadcaster>();
 
 builder.Services.AddScoped<
+    ILiveMonitoringService,
+    LiveMonitoringService>();
+
+builder.Services.AddScoped<
     IMeterSimulatorService,
     MeterSimulatorService>();
 
