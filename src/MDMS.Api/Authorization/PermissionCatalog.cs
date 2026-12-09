@@ -49,6 +49,18 @@ public static class PermissionCatalog
     public const string ZoneSettingsUpdate =
         "zone.settings.update";
 
+    public const string CommandsCreate =
+        "commands.create";
+
+    public const string CommandsView =
+        "commands.view";
+
+    public const string CommandsRetry =
+        "commands.retry";
+
+    public const string CommandsExport =
+        "commands.export";
+
     public static readonly PermissionDefinition[] All =
     [
         new(
@@ -127,6 +139,30 @@ public static class PermissionCatalog
             ZoneSettingsUpdate,
             "Update zone settings",
             "Settings",
+            [UserRole.ZoneAdmin]),
+
+        new(
+            CommandsCreate,
+            "Submit bulk meter commands",
+            "Meter Commands",
+            [UserRole.ZoneAdmin]),
+
+        new(
+            CommandsView,
+            "View meter command history",
+            "Meter Commands",
+            [UserRole.ZoneAdmin]),
+
+        new(
+            CommandsRetry,
+            "Retry failed meter commands",
+            "Meter Commands",
+            [UserRole.ZoneAdmin]),
+
+        new(
+            CommandsExport,
+            "Export meter command results",
+            "Meter Commands",
             [UserRole.ZoneAdmin])
     ];
 

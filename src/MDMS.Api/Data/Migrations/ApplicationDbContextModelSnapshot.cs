@@ -365,6 +365,143 @@ namespace MDMS.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MDMS.Api.Models.BulkCommandRequest", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("CommandType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("RequestNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("RequestedById")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("TotalCommands")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ZoneId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("RequestNumber")
+                        .IsUnique();
+
+                    b.HasIndex("RequestedById", "CreatedAt");
+
+                    b.HasIndex("RequestedById", "IdempotencyKey")
+                        .IsUnique();
+
+                    b.HasIndex("ZoneId", "CreatedAt");
+
+                    b.ToTable("bulk_command_requests", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_bulk_command_requests_total", "\"TotalCommands\" > 0");
+
+                            t.HasCheckConstraint("CK_bulk_command_requests_type", "\"CommandType\" IN ('PingMeter', 'RequestLatestReading')");
+                        });
+                });
+
+            modelBuilder.Entity("MDMS.Api.Models.CommandOutboxMessage", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("AvailableAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LastAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTime?>("LeaseExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("MessageType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("MeterCommandId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("PublishAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PublishToken")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PublisherId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LeaseExpiresAt")
+                        .HasFilter("\"PublishedAt\" IS NULL");
+
+                    b.HasIndex("AvailableAt", "CreatedAt")
+                        .HasFilter("\"PublishedAt\" IS NULL");
+
+                    b.HasIndex("MeterCommandId", "MessageType")
+                        .IsUnique()
+                        .HasFilter("\"PublishedAt\" IS NULL");
+
+                    b.HasIndex("PublishedAt", "CreatedAt");
+
+                    b.ToTable("command_outbox_messages", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_command_outbox_publish_attempts", "\"PublishAttempts\" >= 0");
+                        });
+                });
+
             modelBuilder.Entity("MDMS.Api.Models.CustomerBudget", b =>
                 {
                     b.Property<string>("Id")
@@ -533,6 +670,115 @@ namespace MDMS.Api.Data.Migrations
                     b.ToTable("meters", null, t =>
                         {
                             t.HasCheckConstraint("ck_meters_last_reading", "\"LastReading\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("MDMS.Api.Models.MeterCommand", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("BulkCommandRequestId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("CommandType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTime?>("LastAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LeaseExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("MaxAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("MeterId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ProcessingToken")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("QueuedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ResultJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("WorkerId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ZoneId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BulkCommandRequestId", "MeterId")
+                        .IsUnique();
+
+                    b.HasIndex("BulkCommandRequestId", "Status");
+
+                    b.HasIndex("MeterId", "CreatedAt");
+
+                    b.HasIndex("Status", "LeaseExpiresAt");
+
+                    b.HasIndex("Status", "NextAttemptAt");
+
+                    b.HasIndex("ZoneId", "Status", "CreatedAt");
+
+                    b.ToTable("meter_commands", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_meter_commands_attempts", "\"AttemptCount\" >= 0 AND \"MaxAttempts\" > 0 AND \"AttemptCount\" <= \"MaxAttempts\"");
+
+                            t.HasCheckConstraint("CK_meter_commands_completion", "(\"Status\" IN ('Succeeded', 'Failed') AND \"CompletedAt\" IS NOT NULL) OR (\"Status\" IN ('Pending', 'Queued', 'Processing') AND \"CompletedAt\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_meter_commands_processing_lease", "\"Status\" <> 'Processing' OR (\"WorkerId\" IS NOT NULL AND \"ProcessingToken\" IS NOT NULL AND \"LeaseExpiresAt\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_meter_commands_status", "\"Status\" IN ('Pending', 'Queued', 'Processing', 'Succeeded', 'Failed')");
+
+                            t.HasCheckConstraint("CK_meter_commands_type", "\"CommandType\" IN ('PingMeter', 'RequestLatestReading')");
                         });
                 });
 
@@ -1390,6 +1636,35 @@ namespace MDMS.Api.Data.Migrations
                     b.Navigation("Bill");
                 });
 
+            modelBuilder.Entity("MDMS.Api.Models.BulkCommandRequest", b =>
+                {
+                    b.HasOne("MDMS.Api.Models.User", "RequestedBy")
+                        .WithMany()
+                        .HasForeignKey("RequestedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MDMS.Api.Models.Zone", "Zone")
+                        .WithMany()
+                        .HasForeignKey("ZoneId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("RequestedBy");
+
+                    b.Navigation("Zone");
+                });
+
+            modelBuilder.Entity("MDMS.Api.Models.CommandOutboxMessage", b =>
+                {
+                    b.HasOne("MDMS.Api.Models.MeterCommand", "MeterCommand")
+                        .WithMany("OutboxMessages")
+                        .HasForeignKey("MeterCommandId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("MeterCommand");
+                });
+
             modelBuilder.Entity("MDMS.Api.Models.CustomerBudget", b =>
                 {
                     b.HasOne("MDMS.Api.Models.User", "User")
@@ -1416,6 +1691,33 @@ namespace MDMS.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Owner");
+
+                    b.Navigation("Zone");
+                });
+
+            modelBuilder.Entity("MDMS.Api.Models.MeterCommand", b =>
+                {
+                    b.HasOne("MDMS.Api.Models.BulkCommandRequest", "BulkCommandRequest")
+                        .WithMany("Commands")
+                        .HasForeignKey("BulkCommandRequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MDMS.Api.Models.Meter", "Meter")
+                        .WithMany()
+                        .HasForeignKey("MeterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MDMS.Api.Models.Zone", "Zone")
+                        .WithMany()
+                        .HasForeignKey("ZoneId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("BulkCommandRequest");
+
+                    b.Navigation("Meter");
 
                     b.Navigation("Zone");
                 });
@@ -1604,11 +1906,21 @@ namespace MDMS.Api.Data.Migrations
                     b.Navigation("PaymentOrders");
                 });
 
+            modelBuilder.Entity("MDMS.Api.Models.BulkCommandRequest", b =>
+                {
+                    b.Navigation("Commands");
+                });
+
             modelBuilder.Entity("MDMS.Api.Models.Meter", b =>
                 {
                     b.Navigation("Bills");
 
                     b.Navigation("Readings");
+                });
+
+            modelBuilder.Entity("MDMS.Api.Models.MeterCommand", b =>
+                {
+                    b.Navigation("OutboxMessages");
                 });
 
             modelBuilder.Entity("MDMS.Api.Models.PaymentOrder", b =>
