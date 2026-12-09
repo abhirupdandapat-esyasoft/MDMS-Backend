@@ -343,6 +343,15 @@ public sealed class ProfileSettingsService
                 "Only enterprise administrators can change these settings.");
         }
 
+        if (!string.Equals(
+            request.Currency,
+            "INR",
+            StringComparison.Ordinal))
+        {
+            throw new RequestValidationException(
+                "MDMS currently supports INR billing only.");
+        }
+
         var timezone = request.Timezone.Trim();
 
         try

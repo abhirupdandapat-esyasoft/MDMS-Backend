@@ -14,6 +14,21 @@ using MDMS.Api.Services.Implementations;
 using MDMS.Api.BackgroundServices;
 using MDMS.Api.Configuration;
 
+var retentionRequested = args.Contains(
+    "--retention-cleanup",
+    StringComparer.OrdinalIgnoreCase);
+
+if (retentionRequested)
+{
+    if (args.Length != 1)
+    {
+        throw new InvalidOperationException(
+            "Specify only one execution mode.");
+    }
+
+    args = Array.Empty<string>();
+}
+
 var razorpayTestRequested = args.Contains(
     "--test-razorpay",
     StringComparer.OrdinalIgnoreCase);
@@ -368,7 +383,51 @@ builder.Services.AddScoped<
 builder.Services.AddHostedService<
     AutomaticAlertBackgroundWorker>();
 
+builder.Services
+    .AddOptions<RetentionOptions>()
+    .Bind(
+        builder.Configuration.GetSection(
+            RetentionOptions.SectionName))
+    .Validate(
+        x => x.IntervalMinutes is >= 1 and <= 1440,
+        "Invalid retention interval.")
+    .Validate(
+        x => x.BatchSize is >= 1 and <= 10000,
+        "Invalid retention batch size.")
+    .Validate(
+        x => x.MaxBatchesPerRun is >= 1 and <= 100,
+        "Invalid maximum retention batches.")
+    .ValidateOnStart();
+
+builder.Services.AddScoped<RetentionService>();
+
+builder.Services.AddHostedService<
+    RetentionBackgroundWorker>();
+
 var app = builder.Build();
+
+if (retentionRequested)
+{
+    await using var scope =
+        app.Services.CreateAsyncScope();
+
+    var retentionService = scope.ServiceProvider
+        .GetRequiredService<RetentionService>();
+
+    var result = await retentionService.RunAsync();
+
+    Console.WriteLine(
+        System.Text.Json.JsonSerializer.Serialize(
+            result,
+            new System.Text.Json.JsonSerializerOptions
+            {
+                WriteIndented = true
+            }));
+
+    await app.DisposeAsync();
+
+    return;
+}
 
 if (billingMonth is not null)
 {
