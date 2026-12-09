@@ -9,7 +9,7 @@ using MDMS.Api.DTOs.Payments;
 using MDMS.Api.Enums;
 using MDMS.Api.Models;
 using MDMS.Api.Services.Interfaces;
-
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -362,17 +362,38 @@ public sealed class PaymentSettlementService
             CreatedAt = now
         });
 
-        _db.AuditLogs.Add(new AuditLog
+        _db.AuditLogs.Add(
+        new AuditLog
         {
-            ActorId = actorId,
+            ActorId = order.RequestedById,
+
             ZoneId = bill.ZoneId,
-            Action = "PaymentVerified",
-            ResourceType = "Bill",
-            ResourceId = bill.Id,
+
+            Action = "Payment",
+
+            ResourceType = "Payment",
+
+            ResourceId = payment.Id,
+
             Description =
-                $"Verified Razorpay test payment {remote.Id}.",
+                $"Verified payment of INR {payment.Amount:F2} " +
+                $"for bill {bill.BillNumber}.",
+
             Result = "Success",
-            CreatedAt = now
+
+            NewValues = JsonSerializer.Serialize(
+                new
+                {
+                    payment.BillId,
+                    payment.Amount,
+                    payment.Currency,
+                    Method = payment.Method.ToString(),
+                    Status = payment.Status.ToString(),
+                    payment.IsTestMode,
+                    payment.SettlesBill
+                }),
+
+            CreatedAt = DateTime.UtcNow
         });
 
         await _db.SaveChangesAsync(ct);
@@ -420,3 +441,4 @@ public sealed class PaymentSettlementService
             alreadyProcessed);
     }
 }
+

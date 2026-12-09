@@ -33,7 +33,7 @@ public sealed class SessionService
             1440);
     }
 
-    public async Task CreateAsync(
+        public async Task CreateAsync(
         User user,
         Guid sessionId,
         CancellationToken ct = default)
@@ -76,6 +76,26 @@ public sealed class SessionService
                 LastActivityAt = now,
 
                 ExpiresAt = now.AddMinutes(timeout)
+            });
+
+        _context.AuditLogs.Add(
+            new AuditLog
+            {
+                ActorId = user.Id,
+
+                ZoneId = user.ZoneId,
+
+                Action = "Login",
+
+                ResourceType = "Authentication",
+
+                ResourceId = user.Id,
+
+                Description = "User signed in successfully.",
+
+                Result = "Success",
+
+                CreatedAt = now
             });
 
         await _context.SaveChangesAsync(ct);
@@ -186,24 +206,58 @@ public sealed class SessionService
     }
 
     public async Task RevokeAsync(
-        Guid sessionId,
-        string userId,
-        CancellationToken ct = default)
-    {
-        var now = DateTime.UtcNow;
+    Guid sessionId,
+    string userId,
+    CancellationToken ct = default)
+        {
+            await using var transaction =
+                await _context.Database
+                    .BeginTransactionAsync(ct);
 
-        await _context.UserSessions
+            var now = DateTime.UtcNow;
 
-            .Where(x =>
-                x.Id == sessionId
-                && x.UserId == userId
-                && x.RevokedAt == null)
+            var affected = await _context.UserSessions
+                .Where(x =>
+                    x.Id == sessionId
+                    && x.UserId == userId
+                    && x.RevokedAt == null)
+                .ExecuteUpdateAsync(
+                    setters => setters.SetProperty(
+                        x => x.RevokedAt,
+                        (DateTime?)now),
+                    ct);
 
-            .ExecuteUpdateAsync(
-                setters => setters.SetProperty(
-                    x => x.RevokedAt,
-                    (DateTime?)now),
+            if (affected > 0)
+            {
+                var user = await _context.Users
+                    .AsNoTracking()
+                    .SingleAsync(
+                        x => x.Id == userId,
+                        ct);
 
-                ct);
-    }
+                _context.AuditLogs.Add(
+                    new AuditLog
+                    {
+                        ActorId = user.Id,
+
+                        ZoneId = user.ZoneId,
+
+                        Action = "Logout",
+
+                        ResourceType = "Authentication",
+
+                        ResourceId = user.Id,
+
+                        Description = "User signed out successfully.",
+
+                        Result = "Success",
+
+                        CreatedAt = now
+                    });
+
+                await _context.SaveChangesAsync(ct);
+            }
+
+            await transaction.CommitAsync(ct);
+        }
 }
