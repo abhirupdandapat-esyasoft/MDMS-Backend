@@ -92,12 +92,28 @@ public sealed class NotificationReadDto
 public sealed class AuditLogReadDto
 {
     public string Id { get; init; } = "";
+
     public DateTime Timestamp { get; init; }
+
     public string? UserId { get; init; }
+
     public string UserName { get; init; } = "";
+
+    public string? ZoneId { get; init; }
+
     public string Action { get; init; } = "";
+
     public string Resource { get; init; } = "";
+
+    public string ResourceId { get; init; } = "";
+
+    public string Description { get; init; } = "";
+
     public string Status { get; init; } = "";
+
+    public string? OldValues { get; init; }
+
+    public string? NewValues { get; init; }
 }
 
 public sealed class SettingsReadDto

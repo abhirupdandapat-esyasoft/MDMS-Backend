@@ -312,17 +312,41 @@ private IQueryable<CustomerZoneReadDto> CustomerZones()
             .Select(x => new AuditLogReadDto
             {
                 Id = x.Id,
+
                 Timestamp = x.CreatedAt,
+
                 UserId = x.ActorId,
 
-                UserName = users
-                    .Where(u => u.Id == x.ActorId)
-                    .Select(u => u.Name)
-                    .FirstOrDefault() ?? "System",
+                UserName = x.ActorId == null
+                    ? (
+                        x.Action == "Login"
+                        && x.Result == "Failed"
+                            ? "Unverified actor"
+                            : "System"
+                    )
+                    : (
+                        users
+                            .Where(u => u.Id == x.ActorId)
+                            .Select(u => u.Name)
+                            .FirstOrDefault()
+                        ?? "Unavailable user"
+                    ),
+
+                ZoneId = x.ZoneId,
 
                 Action = x.Action,
+
                 Resource = x.ResourceType,
-                Status = x.Result
+
+                ResourceId = x.ResourceId,
+
+                Description = x.Description,
+
+                Status = x.Result,
+
+                OldValues = x.OldValues,
+
+                NewValues = x.NewValues
             });
     }
 
@@ -499,8 +523,11 @@ public async Task<byte[]> ExportCsvAsync(
                 "Timestamp UTC",
                 "User ID",
                 "User Name",
+                "Zone ID",
                 "Action",
                 "Resource",
+                "Resource ID",
+                "Description",
                 "Status"
             ],
             rows,
@@ -510,8 +537,11 @@ public async Task<byte[]> ExportCsvAsync(
                 x.Timestamp.ToString("O"),
                 x.UserId,
                 x.UserName,
+                x.ZoneId,
                 x.Action,
                 x.Resource,
+                x.ResourceId,
+                x.Description,
                 x.Status
             ]);
     }

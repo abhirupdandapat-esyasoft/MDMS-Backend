@@ -280,6 +280,8 @@ builder.Services
 builder.Services.AddScoped<
     NotificationDispatchService>();
 
+builder.Services.AddSingleton<AuditEventWriter>();
+
 builder.Services.AddHostedService<
     NotificationDispatchWorker>();
 

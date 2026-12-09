@@ -1,5 +1,7 @@
 using MDMS.Api.Authorization;
 using MDMS.Api.Services.Interfaces;
+using MDMS.Api.Services.Implementations;
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,10 +14,14 @@ public sealed class ExportController : ControllerBase
 {
     private readonly IReadService _service;
 
+    private readonly AuditEventWriter _auditWriter;
+
     public ExportController(
-        IReadService service)
+        IReadService service,
+        AuditEventWriter auditWriter)
     {
         _service = service;
+        _auditWriter = auditWriter;
     }
 
     [HttpGet("meters")]
@@ -26,6 +32,11 @@ public sealed class ExportController : ControllerBase
             "meters",
             Request.Query,
             ct);
+
+        await RecordExportAsync(
+            "Meter",
+            "CSV",
+            data.LongLength);
 
         return File(
             data,
@@ -43,6 +54,11 @@ public sealed class ExportController : ControllerBase
             Request.Query,
             ct);
 
+        await RecordExportAsync(
+            "AuditLog",
+            "CSV",
+            data.LongLength);
+
         return File(
             data,
             "text/csv; charset=utf-8",
@@ -58,9 +74,39 @@ public sealed class ExportController : ControllerBase
             Request.Query,
             ct);
 
+        await RecordExportAsync(
+            "AuditLog",
+            "PDF",
+            data.LongLength);
+
         return File(
             data,
             "application/pdf",
             $"audit-logs-{DateTime.UtcNow:yyyyMMdd}.pdf");
+    }
+
+    private Task RecordExportAsync(
+        string resource,
+        string format,
+        long bytes)
+    {
+        return _auditWriter.WriteAsync(
+            actorId: User.FindFirst(
+                AuthClaims.UserId)?.Value,
+
+            zoneId: User.FindFirst(
+                AuthClaims.ZoneId)?.Value,
+
+            action: "Export",
+
+            resourceType: resource,
+
+            resourceId: "Collection",
+
+            description:
+                $"{format} export generated. " +
+                $"File size: {bytes} bytes.",
+
+            result: "Success");
     }
 }
