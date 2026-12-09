@@ -490,6 +490,19 @@ $RECYCLE.BIN/
 appsettings.Local.json
 appsettings.*.Local.json
 
+# Docker environment secrets
+.env.*
+!.env.example
+
+# Database backups
+backups/
+*.dump
+*.backup
+
+# Local deployment overrides
+compose.override.yaml
+compose.override.yml
+
 # Certificates
 *.pfx
 *.p12

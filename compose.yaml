@@ -1,0 +1,162 @@
+name: mdms-phase3
+
+services:
+  postgres:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-mdms}
+      POSTGRES_USER: ${POSTGRES_USER:-mdms}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?PostgreSQL password is required}
+      TZ: Asia/Kolkata
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [mdms-network]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  rabbitmq:
+    image: rabbitmq:4.1-management
+    hostname: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-mdms}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?RabbitMQ password is required}
+      RABBITMQ_DEFAULT_VHOST: /
+    ports:
+      - '127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672'
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks: [mdms-network]
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, ping]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  mdms-api:
+    image: mdms-api:phase3
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: '8080'
+      ConnectionStrings__DefaultConnection: 'Host=postgres;Port=5432;Database=${POSTGRES_DB:-mdms};Username=${POSTGRES_USER:-mdms};Password=${POSTGRES_PASSWORD:?PostgreSQL password is required}'
+      Jwt__Key: ${JWT_KEY:?JWT key is required}
+      Jwt__Issuer: ${JWT_ISSUER:-MDMS.Api}
+      Jwt__Audience: ${JWT_AUDIENCE:-MDMS.Web}
+      Seed__DemoPassword: ${SEED_DEMO_PASSWORD:-}
+      Frontend__BaseUrl: ${FRONTEND_BASE_URL:-http://localhost:8080}
+      Cors__AllowedOrigins__0: ${FRONTEND_BASE_URL:-http://localhost:8080}
+      DatabaseInitialization__ApplyMigrationsOnStartup: 'true'
+      DatabaseInitialization__StartupTimeoutSeconds: '120'
+      RabbitMq__Enabled: 'true'
+      RabbitMq__HostName: rabbitmq
+      RabbitMq__Port: '5672'
+      RabbitMq__UserName: ${RABBITMQ_USERNAME:-mdms}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:?RabbitMQ password is required}
+      RabbitMq__VirtualHost: /
+      RabbitMq__ClientProvidedName: MDMS.Api
+      CommandOutbox__Enabled: ${COMMAND_OUTBOX_ENABLED:-true}
+      MeterSimulator__Enabled: ${METER_SIMULATOR_ENABLED:-true}
+      AlertEngine__Enabled: ${ALERT_ENGINE_ENABLED:-true}
+      NotificationDispatch__Enabled: ${NOTIFICATION_DISPATCH_ENABLED:-false}
+      Razorpay__Enabled: ${RAZORPAY_ENABLED:-false}
+      Razorpay__KeyId: ${RAZORPAY_KEY_ID:-}
+      Razorpay__KeySecret: ${RAZORPAY_KEY_SECRET:-}
+      Razorpay__WebhookSecret: ${RAZORPAY_WEBHOOK_SECRET:-}
+      Smtp__Host: ${SMTP_HOST:-smtp.gmail.com}
+      Smtp__Port: ${SMTP_PORT:-587}
+      Smtp__Email: ${SMTP_EMAIL:-}
+      Smtp__Password: ${SMTP_PASSWORD:-}
+      Smtp__SenderName: ${SMTP_SENDER_NAME:-MDMS}
+      Smtp__TestRecipient: ${SMTP_TEST_RECIPIENT:-}
+      Sms__Enabled: ${SMS_ENABLED:-false}
+      Sms__ApiKey: ${SMS_API_KEY:-}
+      Sms__DeviceId: ${SMS_DEVICE_ID:-}
+      Sms__AllowedRecipient: ${SMS_ALLOWED_RECIPIENT:-}
+      Receipts__VerificationBaseUrl: ${PUBLIC_BASE_URL:-http://localhost:8080}
+      TZ: Asia/Kolkata
+    expose: ['8080']
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks: [mdms-network]
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, --show-error, http://127.0.0.1:8080/health/ready]
+      interval: 15s
+      timeout: 15s
+      retries: 10
+      start_period: 120s
+    stop_grace_period: 45s
+
+  mdms-worker:
+    image: mdms-worker:phase3
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.worker
+    restart: unless-stopped
+    environment:
+      DOTNET_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: 'Host=postgres;Port=5432;Database=${POSTGRES_DB:-mdms};Username=${POSTGRES_USER:-mdms};Password=${POSTGRES_PASSWORD:?PostgreSQL password is required}'
+      RabbitMq__Enabled: 'true'
+      RabbitMq__HostName: rabbitmq
+      RabbitMq__Port: '5672'
+      RabbitMq__UserName: ${RABBITMQ_USERNAME:-mdms}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:?RabbitMQ password is required}
+      RabbitMq__VirtualHost: /
+      RabbitMq__ClientProvidedName: MDMS.Worker
+      CommandWorker__Enabled: ${COMMAND_WORKER_ENABLED:-true}
+      CommandWorker__ShutdownTimeoutSeconds: '30'
+      TZ: Asia/Kolkata
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      mdms-api:
+        condition: service_healthy
+    networks: [mdms-network]
+    stop_grace_period: 45s
+
+  mdms-web:
+    image: mdms-web:phase3
+    build:
+      context: ../MDMS
+      dockerfile: Dockerfile
+      args:
+        VITE_PHASE2_API_URL: ${VITE_PHASE2_API_URL:-/api}
+        VITE_METER_HUB_URL: ${VITE_METER_HUB_URL:-/hubs/meters}
+        VITE_COMMAND_HUB_URL: ${VITE_COMMAND_HUB_URL:-/hubs/commands}
+        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
+        VITE_GOOGLE_MAPS_MAP_ID: ${VITE_GOOGLE_MAPS_MAP_ID:-DEMO_MAP_ID}
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${WEB_PORT:-8080}:8080'
+    depends_on:
+      mdms-api:
+        condition: service_healthy
+    networks: [mdms-network]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/health]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+networks:
+  mdms-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
