@@ -100,3 +100,106 @@ Chunk 21:
 
 RabbitMQ integration and actual command execution
 are implemented in subsequent chunks.
+
+## Chunk 22 - RabbitMQ Integration
+
+RabbitMQ runs locally using Docker.
+
+### Start RabbitMQ
+
+From the backend repository in PowerShell, set the broker credentials and use the same values for the API.
+
+```powershell
+$env:RABBITMQ_USERNAME = 'mdms'
+$brokerPassword = Read-Host 'RabbitMQ password' -AsSecureString
+$env:RABBITMQ_PASSWORD = [System.Net.NetworkCredential]::new('', $brokerPassword).Password
+
+docker compose -f infrastructure/rabbitmq/compose.yml up -d --wait
+
+@{
+    'RabbitMq:Enabled' = 'true'
+    'RabbitMq:UserName' = $env:RABBITMQ_USERNAME
+    'RabbitMq:Password' = $env:RABBITMQ_PASSWORD
+} | ConvertTo-Json -Compress | dotnet user-secrets set --project src/MDMS.Api/MDMS.Api.csproj
+```
+
+Use the existing broker password when reusing its persistent volume. RabbitMQ applies the Compose default credentials when the data directory is first initialized.
+
+### Ports
+
+- AMQP: localhost:5672
+- Management Dashboard: localhost:15672
+
+### Exchanges
+
+- mdms.commands.exchange
+- mdms.commands.dead-letter.exchange
+
+Both exchanges are durable direct exchanges.
+
+### Queues
+
+- mdms.meter.commands
+- mdms.meter.commands.dead-letter
+
+Both queues are durable.
+
+### Routing keys
+
+- meter.command.execute
+- meter.command.failed
+
+### Message serialization
+
+Shared MDMS.Contracts serializer uses:
+
+- UTF-8 JSON
+- camelCase property names
+- string enum values
+- UTC timestamps
+- schema version validation
+
+### Publishing
+
+RabbitMQ.Client 7 asynchronous APIs.
+
+The publisher uses:
+
+- Shared TCP connection
+- Independent publishing channels
+- Publisher confirmations
+- Persistent messages
+- Mandatory routing
+- Publishing timeouts
+- Correlation IDs
+
+### Verification
+
+Run the Development-only diagnostic.
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+dotnet run --project src/MDMS.Api/MDMS.Api.csproj --no-launch-profile -- --test-rabbitmq
+```
+
+The diagnostic uses a temporary exclusive queue
+to verify publishing, receiving and acknowledgement.
+
+### Security
+
+Credentials are stored in .NET User Secrets
+or environment variables.
+
+RabbitMQ ports are bound to localhost.
+
+### Limitations
+
+The bulk command API and transactional outbox
+dispatcher are implemented in Chunk 23.
+
+The separate consumer Worker is implemented
+in Chunk 24.
+
+RabbitMQ delivery is at least once.
+
+Worker-side idempotency remains necessary.

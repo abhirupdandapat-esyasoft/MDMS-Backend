@@ -15,6 +15,21 @@ using MDMS.Api.Services.Implementations;
 using MDMS.Api.BackgroundServices;
 using MDMS.Api.Configuration;
 
+var rabbitMqTestRequested = args.Contains(
+    "--test-rabbitmq",
+    StringComparer.OrdinalIgnoreCase);
+
+if (rabbitMqTestRequested)
+{
+    if (args.Length != 1)
+    {
+        throw new InvalidOperationException(
+            "Run --test-rabbitmq as a separate command.");
+    }
+
+    args = Array.Empty<string>();
+}
+
 var retentionRequested = args.Contains(
     "--retention-cleanup",
     StringComparer.OrdinalIgnoreCase);
@@ -304,6 +319,9 @@ builder.Services.AddHostedService<
 builder.Services.AddMdmsRazorpay(
     builder.Configuration);
 
+builder.Services.AddMdmsRabbitMq(
+    builder.Configuration);
+
 builder.Services.AddScoped<
     IRazorpayGateway,
     RazorpayGateway>();
@@ -431,6 +449,26 @@ builder.Services.AddAuthorization(options =>
 });
 
 var app = builder.Build();
+
+if (rabbitMqTestRequested)
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException(
+            "RabbitMQ verification requires Development.");
+    }
+
+    var success =
+        await RabbitMqVerifier.RunAsync(
+            app.Services);
+
+    Environment.ExitCode =
+        success ? 0 : 1;
+
+    await app.DisposeAsync();
+
+    return;
+}
 
 if (retentionRequested)
 {
