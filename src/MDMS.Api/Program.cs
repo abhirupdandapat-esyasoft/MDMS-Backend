@@ -258,6 +258,31 @@ builder.Services.AddMdmsEmail(
 builder.Services.AddMdmsSms(
     builder.Configuration);
 
+builder.Services
+    .AddOptions<NotificationDispatchOptions>()
+    .Bind(
+        builder.Configuration.GetSection(
+            NotificationDispatchOptions.SectionName))
+    .Validate(
+        options =>
+            options.IntervalSeconds is >= 5 and <= 300,
+        "Notification interval must be 5-300 seconds.")
+    .Validate(
+        options =>
+            options.BatchSize is >= 1 and <= 100,
+        "Notification batch size must be 1-100.")
+    .Validate(
+        options =>
+            options.LookbackHours is >= 1 and <= 168,
+        "Notification lookback must be 1-168 hours.")
+    .ValidateOnStart();
+
+builder.Services.AddScoped<
+    NotificationDispatchService>();
+
+builder.Services.AddHostedService<
+    NotificationDispatchWorker>();
+
 builder.Services.AddMdmsRazorpay(
     builder.Configuration);
 
