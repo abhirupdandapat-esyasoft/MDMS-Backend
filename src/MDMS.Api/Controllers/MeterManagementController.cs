@@ -22,6 +22,7 @@ public sealed class MeterManagementController
 
     [HttpPost]
     [Authorize(Policy = AuthPolicies.ZoneAdminOnly)]
+    [RequirePermission(PermissionCatalog.MetersCreate)]
     public async Task<IActionResult> Create(
         CreateMeterRequest request,
         CancellationToken ct)
